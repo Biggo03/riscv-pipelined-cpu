@@ -13,16 +13,10 @@
 //==============================================================//
 
 module local_predictor (
-    // Clock & reset_i
-    input  logic clk_i,
-    input  logic reset_i,
+    input logic [1:0]  present_pred_state_i,
+    input logic        pc_src_res_ex_i,
 
-    // Control inputs
-    input  logic pc_src_res_ex_i,
-    input  logic enable_i,
-
-    // Predictor output
-    output logic pc_src_pred_o
+    output logic [1:0] next_pred_state_o
 );
 
     // ----- Branch predictor states -----
@@ -33,40 +27,27 @@ module local_predictor (
         SU = 2'b00
     } pred_state_t;
 
-    // ----- State registers -----
-    pred_state_t present_state;
-    pred_state_t next_state;
-
-    // State transition logic
-    always_ff @(posedge clk_i) begin : transition_logic
-        if (reset_i)            present_state <= WU;
-        else if (enable_i)      present_state <= next_state;
-    end
-
     // Next state logic
     always_comb begin : next_state_logic
-        unique case (present_state)
+        unique case (present_pred_state_i)
             ST: begin
-                if (pc_src_res_ex_i) next_state = ST;
-                else                next_state = WT;
+                if (pc_src_res_ex_i) next_pred_state_o = ST;
+                else                 next_pred_state_o = WT;
             end
             WT: begin
-                if (pc_src_res_ex_i) next_state = ST;
-                else                next_state = WU;
+                if (pc_src_res_ex_i) next_pred_state_o = ST;
+                else                 next_pred_state_o = WU;
             end
             WU: begin
-                if (pc_src_res_ex_i) next_state = WT;
-                else                next_state = SU;
+                if (pc_src_res_ex_i) next_pred_state_o = WT;
+                else                 next_pred_state_o = SU;
             end
             SU: begin
-                if (pc_src_res_ex_i) next_state = WU;
-                else                next_state = SU;
+                if (pc_src_res_ex_i) next_pred_state_o = WU;
+                else                 next_pred_state_o = SU;
             end
-            default: next_state = present_state; // Should never hit
+            default: next_pred_state_o = present_pred_state_i; // Should never hit
         endcase
     end
-
-    // Assign output
-    assign pc_src_pred_o = present_state[1];
 
 endmodule
