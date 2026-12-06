@@ -113,7 +113,7 @@ module hazard_unit (
     assign stall_wb_o = ~instr_hit_fi_i;
 
     // Flushes
-    assign flush_ex_o = (pc_src_i[1] & instr_hit_fi_i) | load_stall;
+    assign flush_ex_o = (pc_src_i[1] & instr_hit_fi_i) | (~stall_mem_o & load_stall);
     assign flush_de_o = pc_src_i[1];
 
 endmodule

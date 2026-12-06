@@ -12,8 +12,10 @@ Quick reference for compile-time macros that must be provided externally.
 | `DUMP_PATH` | Specifies the simulation output directory | System-test dump and monitoring code | Sets the location of simulation logs and dump files | Added by the test driver |
 | `PIPELINE_DUMP` | Enables detailed pipeline dumping | System-test monitoring code | Enables per-cycle pipeline state dumps | Optional compile-time define |
 | `PERF_CYCLE_DUMP` | Enables detailed performance-event logging | `tb/system_test/monitors/performance_monitor.sv` | Logs cycle-level stalls, misses, branch mispredicts, and related events | Optional compile-time define |
+| `BRANCH_TRACE_DUMP` | Enables per-branch CSV tracing | `tb/system_test/riscv_top_tb.sv`, `tb/system_test/monitors/branch_trace_monitor.sv` | Writes `branch_trace.csv` under `DUMP_PATH` for valid branches advancing out of EX | Optional compile-time define |
 | `C_PROGRAM` | Identifies a test as a C program | System-test infrastructure | Enables C-program-specific simulation behavior where supported | Added by the test driver for tests tagged `c_program` |
-| `MAX_CYCLES` | Sets the system-test cycle timeout | `tb/system_test/riscv_top_tb.sv` | Times out when the cycle count exceeds this value; defaults to `500000` | Optional test-catalog or command-line define |
+| `MAX_CYCLES` | Sets the system-test cycle timeout | `tb/system_test/riscv_top_tb.sv`, `tb/system_test/monitors/test_completion_monitor.sv` | Passed as the monitor's timeout parameter; times out when the cycle count exceeds this value; defaults to `500000` | Optional test-catalog or command-line define |
+| `COREMARK_REPORT` | Extracts the CoreMark RAM report | System-test report task | Reads the generated address file and writes `coremark_report.log` at completion | Enabled in the CoreMark test-catalog entries |
 
 ## Macro Files
 

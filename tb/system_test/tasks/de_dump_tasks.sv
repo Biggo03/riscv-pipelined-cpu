@@ -36,6 +36,7 @@ task automatic dump_de_control(int reg_dump_handle);
 begin
     $fdisplay(reg_dump_handle, "    control:");
     $fdisplay(reg_dump_handle, "      pc_src_pred: \"0b%b\"", `DATA_PATH_HIER.u_decode_stage.outputs_de.control.pc_src_pred);
+    $fdisplay(reg_dump_handle, "      local_src: \"0b%b\"", `DATA_PATH_HIER.u_decode_stage.outputs_de.control.local_src);
 end
 endtask;
 

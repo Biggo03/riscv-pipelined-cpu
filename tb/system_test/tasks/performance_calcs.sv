@@ -94,10 +94,51 @@ task automatic calculate_branch_metrics(
 begin
     if (branch_op_cnt == 0) begin
         mispredict_rate = 0.0;
+        prediction_accuracy = 0.0;
     end else begin
         mispredict_rate = branch_mispredict_cnt / real'(branch_op_cnt);
         prediction_accuracy = 1.0 - mispredict_rate;
     end
+end
+endtask;
+
+task automatic print_branch_summary(
+    input int fd,
+    input string section,
+    input longint unsigned branch_op_cnt,
+    input longint unsigned direction_miss_cnt,
+    input longint unsigned target_miss_cnt
+);
+    longint unsigned mispredict_cnt;
+    real mispredict_rate;
+    real prediction_accuracy;
+    real direction_miss_rate;
+    real target_miss_rate;
+begin
+    mispredict_cnt = direction_miss_cnt + target_miss_cnt;
+    calculate_branch_metrics(
+        .branch_op_cnt        (branch_op_cnt),
+        .branch_mispredict_cnt (mispredict_cnt),
+        .mispredict_rate       (mispredict_rate),
+        .prediction_accuracy   (prediction_accuracy)
+    );
+
+    direction_miss_rate = 0.0;
+    target_miss_rate = 0.0;
+    if (branch_op_cnt != 0) begin
+        direction_miss_rate = direction_miss_cnt / real'(branch_op_cnt);
+        target_miss_rate = target_miss_cnt / real'(branch_op_cnt);
+    end
+
+    $fdisplay(fd, "\n%s:", section);
+    $fdisplay(fd, "Branch Ops:                 %0d", branch_op_cnt);
+    $fdisplay(fd, "Mispredicts:                %0d", mispredict_cnt);
+    $fdisplay(fd, "Mispredict Rate:            %0.2f%%", mispredict_rate * 100.0);
+    $fdisplay(fd, "Prediction Accuracy:        %0.2f%%", prediction_accuracy * 100.0);
+    $fdisplay(fd, "Direction Misses:           %0d", direction_miss_cnt);
+    $fdisplay(fd, "Direction Miss Rate:        %0.2f%%", direction_miss_rate * 100.0);
+    $fdisplay(fd, "Target Misses:              %0d", target_miss_cnt);
+    $fdisplay(fd, "Target Miss Rate:           %0.2f%%", target_miss_rate * 100.0);
 end
 endtask;
 
@@ -127,7 +168,12 @@ task automatic print_perf_summary(
     input longint unsigned store_op_cnt,
     input longint unsigned branch_op_cnt,
 
-    input longint unsigned branch_mispredict_cnt,
+    input longint unsigned conditional_branch_op_cnt,
+    input longint unsigned unconditional_branch_op_cnt,
+    input longint unsigned conditional_direction_miss_cnt,
+    input longint unsigned conditional_target_miss_cnt,
+    input longint unsigned unconditional_direction_miss_cnt,
+    input longint unsigned unconditional_target_miss_cnt,
 
     input longint unsigned load_stall_cnt,
     input longint unsigned branch_mispredict_stall_cycles,
@@ -149,9 +195,6 @@ task automatic print_perf_summary(
     real percent_load_stall;
     real percent_branch_stall;
     real percent_icache_stall;
-
-    real mispredict_rate;
-    real prediction_accuracy;
 
     real icache_hit_rate;
 begin
@@ -189,15 +232,6 @@ begin
         .percent_load_stall             (percent_load_stall),
         .percent_branch_stall           (percent_branch_stall),
         .percent_icache_stall           (percent_icache_stall)
-    );
-
-
-    // Branch metrics
-    calculate_branch_metrics(
-        .branch_op_cnt       (branch_op_cnt),
-        .branch_mispredict_cnt(branch_mispredict_cnt),
-        .mispredict_rate     (mispredict_rate),
-        .prediction_accuracy (prediction_accuracy)
     );
 
 
@@ -258,10 +292,28 @@ begin
     // Branch Predictor
     // -------------------------------------------------
     $fdisplay(fd, "\n--- Branch Predictor ---");
-    $fdisplay(fd, "Branch Ops:                 %0d", branch_op_cnt);
-    $fdisplay(fd, "Mispredicts:                %0d", branch_mispredict_cnt);
-    $fdisplay(fd, "Mispredict Rate:            %0.2f%%", mispredict_rate * 100.0);
-    $fdisplay(fd, "Prediction Accuracy:        %0.2f%%", prediction_accuracy * 100.0);
+    $fdisplay(fd, "Miss rates use each section's branch count.");
+    print_branch_summary(
+        .fd                 (fd),
+        .section            ("Overall"),
+        .branch_op_cnt      (branch_op_cnt),
+        .direction_miss_cnt (conditional_direction_miss_cnt + unconditional_direction_miss_cnt),
+        .target_miss_cnt    (conditional_target_miss_cnt + unconditional_target_miss_cnt)
+    );
+    print_branch_summary(
+        .fd                 (fd),
+        .section            ("Conditional (B-type)"),
+        .branch_op_cnt      (conditional_branch_op_cnt),
+        .direction_miss_cnt (conditional_direction_miss_cnt),
+        .target_miss_cnt    (conditional_target_miss_cnt)
+    );
+    print_branch_summary(
+        .fd                 (fd),
+        .section            ("Unconditional (JAL/JALR)"),
+        .branch_op_cnt      (unconditional_branch_op_cnt),
+        .direction_miss_cnt (unconditional_direction_miss_cnt),
+        .target_miss_cnt    (unconditional_target_miss_cnt)
+    );
 
     // -------------------------------------------------
     // I-Cache

@@ -14,10 +14,12 @@ regressions:
       - instr_cache_ctlr
       - instr_cache_set_multi_tb
       - main_decoder
+      - csr_decoder
       - alu_decoder
       - width_decoder
       - write_decoder
       - hazard_unit
+      - branch_history_pipeline
 
     system_smoke:
       - alu_branch_jalr_test
@@ -158,12 +160,18 @@ tests:
       tb: riscv_top_tb.sv
       defines: []
       tags: [system, slow, c_program]
+
     ####################################
     #      benchmark programs          #
     ####################################
-    dhrystone:
+    coremark_smoke:
       tb: riscv_top_tb.sv
-      defines: []
+      defines: [COREMARK_REPORT, MAX_CYCLES=5000000]
+      tags: [system, slow, c_program]
+
+    coremark_benchmark:
+      tb: riscv_top_tb.sv
+      defines: [COREMARK_REPORT, NO_VCD, MAX_CYCLES=64'd10000000000]
       tags: [system, slow, c_program]
 
     ####################################
@@ -171,6 +179,11 @@ tests:
     ####################################
     main_decoder:
       tb: main_decoder_tb.sv
+      defines: []
+      tags: [unit, fast]
+
+    csr_decoder:
+      tb: csr_decoder_tb.sv
       defines: []
       tags: [unit, fast]
 
@@ -201,6 +214,11 @@ tests:
       tb: branching_buffer_tb.sv
       defines: []
       tags: [subsystem, slow]
+
+    branch_history_pipeline:
+      tb: branch_history_pipeline_tb.sv
+      defines: []
+      tags: [subsystem, sequential, fast]
 
     branch_resolution_unit:
       tb: branch_resolution_unit_tb.sv

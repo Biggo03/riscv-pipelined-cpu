@@ -57,6 +57,7 @@ module execute_stage (
     input  logic        flush_ex_i,
     input  logic        stall_ex_i,
     input  logic        pc_src_pred_de_i,
+    input  logic [1:0]  local_src_de_i,
 
     // Data outputs
     output logic [31:0] instr_ex_o,
@@ -87,6 +88,7 @@ module execute_stage (
     output logic        reg_write_ex_o,
     output logic        csr_we_ex_o,
     output logic        pc_src_pred_ex_o,
+    output logic [1:0]  local_src_ex_o,
     output logic        target_match_ex_o
 );
 
@@ -106,6 +108,7 @@ module execute_stage (
         logic [1:0]  branch_op;
         logic        pc_base_src;
         logic        pc_src_pred;
+        logic [1:0]  local_src;
         logic        mem_write;
         logic        reg_write;
         logic [1:0]  csr_control;
@@ -171,6 +174,7 @@ module execute_stage (
         branch_op_de_i,
         pc_base_src_de_i,
         pc_src_pred_de_i,
+        local_src_de_i,
         mem_write_de_i,
         reg_write_de_i,
         csr_control_de_i,
@@ -220,6 +224,7 @@ module execute_stage (
         branch_op_ex_o,
         pc_base_src_ex,
         pc_src_pred_ex_o,
+        local_src_ex_o,
         mem_write_ex_o,
         reg_write_ex_o,
         csr_control_ex,
@@ -265,7 +270,7 @@ module execute_stage (
 
         // csr_forward_mux
         case (forward_csr_ex_i)
-            `NO_FORWARD:     csr_data_ex_o = csr_rdata_de_i;
+            `NO_FORWARD:     csr_data_ex_o = csr_rdata_ex;
             `WB_FORWARD:     csr_data_ex_o = csr_result_wb_i;
             `MEM_FORWARD:    csr_data_ex_o = csr_result_mem_i;
             default:         csr_data_ex_o = 0;

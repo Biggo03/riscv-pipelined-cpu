@@ -96,11 +96,13 @@ module pipelined_riscv_core ( // Clock & reset_i
     logic [31:0] pc_target_ex;
     logic        target_match_ex;
     logic        pc_src_pred_ex;
+    logic [1:0]  local_src_ex;
 
     // ----- Branch processing unit outputs -----
     logic [31:0] pred_pc_target_fi;
     logic [1:0]  pc_src;
     logic        pc_src_pred_fi;
+    logic [1:0]  local_src_fi;
 
 
     control_unit u_control_unit (
@@ -108,6 +110,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .op_de_i                         (op_de),
         .funct3_de_i                     (funct3_de),
         .funct7_de_i                     (funct7_de),
+        .rs1_de_i                        (rs1_de),
 
         // Control outputs
         .imm_src_de_o                    (imm_src_de),
@@ -197,20 +200,22 @@ module pipelined_riscv_core ( // Clock & reset_i
         .instr_fi_i                      (instr_fi_i),
 
         // pc inputs
-        .pc_fi_i                         (pc_fi_o[9:0]),
-        .pc_ex_i                         (pc_ex[9:0]),
+        .pc_fi_i                         (pc_fi_o[11:2]),
+        .pc_ex_i                         (pc_ex[11:2]),
         .pc_target_ex_i                  (pc_target_ex),
 
         // Branch predictor inputs
         .target_match_ex_i               (target_match_ex),
         .pc_src_pred_ex_i                (pc_src_pred_ex),
+        .local_src_ex_i                  (local_src_ex),
 
         // Control outputs
         .pc_src_o                        (pc_src),
 
         // Predictor outputs
         .pred_pc_target_fi_o             (pred_pc_target_fi),
-        .pc_src_pred_fi_o                (pc_src_pred_fi)
+        .pc_src_pred_fi_o                (pc_src_pred_fi),
+        .local_src_fi_o                  (local_src_fi)
     );
 
     data_path u_data_path (
@@ -223,6 +228,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .pred_pc_target_fi_i             (pred_pc_target_fi),
         .pc_src_i                        (pc_src),
         .pc_src_pred_fi_i                (pc_src_pred_fi),
+        .local_src_fi_i                  (local_src_fi),
 
         // Memory inputs
         .read_data_mem_i                 (read_data_mem_i),
@@ -271,6 +277,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .pc_ex_o                         (pc_ex),
         .pc_target_ex_o                  (pc_target_ex),
         .pc_src_pred_ex_o                (pc_src_pred_ex),
+        .local_src_ex_o                  (local_src_ex),
         .target_match_ex_o               (target_match_ex),
         .rs1_de_o                        (rs1_de),
         .rs2_de_o                        (rs2_de),

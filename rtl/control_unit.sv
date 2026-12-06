@@ -18,6 +18,7 @@ module control_unit (
     input  logic [6:0] op_de_i,
     input  logic [2:0] funct3_de_i,
     input  logic [6:0] funct7_de_i,
+    input  logic [4:0] rs1_de_i,
 
     // Main decoder outputs
     output logic [2:0] imm_src_de_o,
@@ -27,7 +28,6 @@ module control_unit (
     output logic       pc_base_src_de_o,
     output logic       reg_write_de_o,
     output logic       mem_write_de_o,
-    output logic       csr_we_de_o,
 
     // ALU decoder output
     output logic [3:0] alu_control_de_o,
@@ -37,7 +37,8 @@ module control_unit (
 
     // csr decoder output
     output logic [1:0] csr_control_de_o,
-    output logic       csr_src_de_o
+    output logic       csr_src_de_o,
+    output logic       csr_we_de_o
 );
 
 
@@ -58,8 +59,7 @@ module control_unit (
         .alu_src_o                      (alu_src_de_o),
         .pc_base_src_o                  (pc_base_src_de_o),
         .reg_write_o                    (reg_write_de_o),
-        .mem_write_o                    (mem_write_de_o),
-        .csr_we_o                       (csr_we_de_o)
+        .mem_write_o                    (mem_write_de_o)
     );
 
     alu_decoder u_alu_decoder (
@@ -83,12 +83,15 @@ module control_unit (
     );
 
     csr_decoder u_csr_decoder (
-        // Control Input
+        // Instruction decode inputs
+        .op_i                           (op_de_i),
         .funct3_i                       (funct3_de_i),
+        .rs1_i                          (rs1_de_i),
 
-        // Control Output
+        // Control outputs
         .csr_control_o                  (csr_control_de_o),
-        .csr_src_o                      (csr_src_de_o)
+        .csr_src_o                      (csr_src_de_o),
+        .csr_we_o                       (csr_we_de_o)
     );
 
 endmodule

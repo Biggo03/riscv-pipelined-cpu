@@ -43,6 +43,7 @@ test_inputs/dhrystone/
 .venv/
 
 #test_inputs
+test_inputs/compiled_programs/benchmark_programs/
 *.dump
 *.hex
 
@@ -51,3 +52,4 @@ test_inputs/dhrystone/
 *.xsa
 *.webtalk
 *.sysdef
+*__pycache__*

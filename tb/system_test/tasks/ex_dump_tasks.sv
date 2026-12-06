@@ -43,6 +43,7 @@ begin
     $fdisplay(reg_dump_handle, "      branch_op: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.branch_op);
     $fdisplay(reg_dump_handle, "      pc_base_src: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.pc_base_src);
     $fdisplay(reg_dump_handle, "      pc_src_pred: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.pc_src_pred);
+    $fdisplay(reg_dump_handle, "      local_src: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.local_src);
     $fdisplay(reg_dump_handle, "      mem_write: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.mem_write);
     $fdisplay(reg_dump_handle, "      reg_write: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.reg_write);
     $fdisplay(reg_dump_handle, "      csr_control: \"0b%b\"", `DATA_PATH_HIER.u_execute_stage.outputs_ex.control.csr_control);

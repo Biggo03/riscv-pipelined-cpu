@@ -38,6 +38,7 @@ module data_path (
     input  logic        csr_src_de_i,
     input  logic [1:0]  pc_src_i,
     input  logic        pc_src_pred_fi_i,
+    input  logic [1:0]  local_src_fi_i,
 
     // Hazard control inputs
     input  logic [1:0]  forward_a_ex_i,
@@ -73,6 +74,7 @@ module data_path (
     output logic [31:0] pc_ex_o,
     output logic [31:0] pc_target_ex_o,  // Only need 10 LSBs
     output logic        pc_src_pred_ex_o,
+    output logic [1:0]  local_src_ex_o,
     output logic        target_match_ex_o,
 
     // Hazard control outputs
@@ -105,6 +107,7 @@ module data_path (
     logic [4:0]  rd_de;
     logic [11:0] csr_addr_de;
     logic        pc_src_pred_de;
+    logic [1:0]  local_src_de;
     logic        valid_de;
 
     // ----- Execute stage -----
@@ -180,6 +183,7 @@ module data_path (
         .pc_plus4_fi_i                   (pc_plus4_fi),
         .pred_pc_target_fi_i             (pred_pc_target_fi_i),
         .pc_src_pred_fi_i                (pc_src_pred_fi_i),
+        .local_src_fi_i                  (local_src_fi_i),
 
         // Control inputs
         .imm_src_de_i                    (imm_src_de_i),
@@ -200,6 +204,7 @@ module data_path (
         .funct3_de_o                     (funct3_de_o),
         .funct7_de_o                     (funct7_de_o),
         .pc_src_pred_de_o                (pc_src_pred_de),
+        .local_src_de_o                  (local_src_de),
 
         // Control Outputs
         .valid_de_o                      (valid_de)
@@ -248,6 +253,7 @@ module data_path (
         .flush_ex_i                      (flush_ex_i),
         .stall_ex_i                      (stall_ex_i),
         .pc_src_pred_de_i                (pc_src_pred_de),
+        .local_src_de_i                  (local_src_de),
 
         // data outputs
         .instr_ex_o                      (instr_ex),
@@ -278,6 +284,7 @@ module data_path (
         .reg_write_ex_o                  (reg_write_ex),
         .csr_we_ex_o                     (csr_we_ex),
         .pc_src_pred_ex_o                (pc_src_pred_ex_o),
+        .local_src_ex_o                  (local_src_ex_o),
         .target_match_ex_o               (target_match_ex_o)
     );
 
@@ -399,7 +406,7 @@ module data_path (
         .csr_raddr_i                    (csr_addr_de),
         .csr_rdata_o                    (csr_rdata_de),
 
-        .retire_wb_i                     (retire_wb)
+        .retire_wb_i                    (retire_wb)
     );
 
 endmodule

@@ -12,6 +12,8 @@
 //
 //  Notes:        N/A
 //==============================================================//
+`include "control_macros.sv"
+`include "instr_macros.sv"
 
 module branch_processing_unit (
         // Clock & reset_i
@@ -40,16 +42,32 @@ module branch_processing_unit (
         // Branch predictor inputs
         input  logic        target_match_ex_i,
         input  logic        pc_src_pred_ex_i,
+        input  logic [1:0]  local_src_ex_i,
 
         // Control outputs
         output logic [1:0]  pc_src_o,
 
         // Branch predictor outputs
+        output logic [1:0]  local_src_fi_o,
         output logic [31:0] pred_pc_target_fi_o,
         output logic        pc_src_pred_fi_o
     );
 
-    logic pc_src_res_ex;
+    logic [1:0] branch_op_fi;
+    logic       pc_src_res_ex;
+    logic       pc_src_pred_raw_fi;
+    logic       pred_pc_target_valid_fi;
+
+    always_comb begin
+        case(instr_fi_i[6:0])
+            `JAL_OP, `JALR_OP: branch_op_fi = `JUMP;
+            `B_TYPE_OP:        branch_op_fi = `BRANCH;
+            default:           branch_op_fi = `NON_BRANCH;
+        endcase
+    end
+
+    // Fetch and pipeline metadata use the same prediction with a known target.
+    assign pc_src_pred_fi_o = pc_src_pred_raw_fi & pred_pc_target_valid_fi;
 
     branch_resolution_unit u_branch_resolution_unit (
         // Instruction decode inputs
@@ -74,6 +92,9 @@ module branch_processing_unit (
         // Pipeline control inputs
         .stall_ex_i                      (stall_ex_i),
 
+        // Fetch instruction decode input
+        .branch_op_fi_i                  (branch_op_fi),
+
         // pc inputs
         .pc_fi_i                         (pc_fi_i),
         .pc_ex_i                         (pc_ex_i),
@@ -83,10 +104,13 @@ module branch_processing_unit (
         .pc_src_res_ex_i                 (pc_src_res_ex),
         .target_match_ex_i               (target_match_ex_i),
         .branch_op_ex_i                  (branch_op_ex_i),
+        .local_src_ex_i                  (local_src_ex_i),
 
         // Predictor outputs
-        .pc_src_pred_fi_o                (pc_src_pred_fi_o),
-        .pred_pc_target_fi_o             (pred_pc_target_fi_o)
+        .local_src_fi_o                  (local_src_fi_o),
+        .pc_src_pred_fi_o                (pc_src_pred_raw_fi),
+        .pred_pc_target_fi_o             (pred_pc_target_fi_o),
+        .pred_pc_target_valid_fi_o       (pred_pc_target_valid_fi)
     );
 
     branch_control_unit u_branch_control_unit (

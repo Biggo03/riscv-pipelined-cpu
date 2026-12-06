@@ -1,4 +1,5 @@
 `include "instr_macros.sv"
+`include "control_macros.sv"
 
 module performance_monitor (
     // general signals
@@ -15,6 +16,10 @@ module performance_monitor (
 
     // branch related signals
     input logic [1:0]  pc_src_i,
+    input logic [1:0]  branch_op_ex_i,
+    input logic        pc_src_pred_ex_i,
+    input logic        pc_src_res_ex_i,
+    input logic        target_match_ex_i,
 
     // cache related signals
     input logic        instr_hit_fi_i,
@@ -31,6 +36,8 @@ module performance_monitor (
     longint unsigned load_op_cnt;
     longint unsigned store_op_cnt;
     longint unsigned branch_op_cnt;
+    longint unsigned conditional_branch_op_cnt;
+    longint unsigned unconditional_branch_op_cnt;
 
     logic retire_wb;
 
@@ -41,11 +48,12 @@ module performance_monitor (
 
     always @(negedge clk_i) begin : op_monitor
         if (reset_i) begin
-            retire_cnt    <= 0;
-            alu_op_cnt    <= 0;
-            load_op_cnt   <= 0;
-            store_op_cnt  <= 0;
-            branch_op_cnt <= 0;
+            retire_cnt                  <= 0;
+            alu_op_cnt                  <= 0;
+            load_op_cnt                 <= 0;
+            store_op_cnt                <= 0;
+            conditional_branch_op_cnt   <= 0;
+            unconditional_branch_op_cnt <= 0;
         end else if (retire_wb & (instr_wb_i != `NOP_INSTR)) begin
             retire_cnt    <= retire_cnt + 1;
 
@@ -57,9 +65,8 @@ module performance_monitor (
                 `LUI_OP:         alu_op_cnt <= alu_op_cnt + 1;
 
                 // branch ops
-                `B_TYPE_OP:      branch_op_cnt <= branch_op_cnt + 1;
-                `JAL_OP:         branch_op_cnt <= branch_op_cnt + 1;
-                `JALR_OP:        branch_op_cnt <= branch_op_cnt + 1;
+                `B_TYPE_OP:        conditional_branch_op_cnt <= conditional_branch_op_cnt + 1;
+                `JAL_OP, `JALR_OP: unconditional_branch_op_cnt <= unconditional_branch_op_cnt + 1;
 
                 // load ops
                 `I_TYPE_LOAD_OP: load_op_cnt <= load_op_cnt +1;
@@ -71,6 +78,7 @@ module performance_monitor (
     end
 
     assign retire_wb = valid_wb_i & ~stall_wb_i;
+    assign branch_op_cnt = conditional_branch_op_cnt + unconditional_branch_op_cnt;
 
     longint unsigned load_stall_cnt;
     always @(negedge clk_i) begin : load_stall_monitor
@@ -85,13 +93,37 @@ module performance_monitor (
     end
 
     longint unsigned branch_mispredict_cnt;
+    longint unsigned conditional_direction_miss_cnt;
+    longint unsigned conditional_target_miss_cnt;
+    longint unsigned unconditional_direction_miss_cnt;
+    longint unsigned unconditional_target_miss_cnt;
     longint unsigned branch_mispredict_stall_cycles;
+
+    assign branch_mispredict_cnt = conditional_direction_miss_cnt + conditional_target_miss_cnt +
+                                  unconditional_direction_miss_cnt + unconditional_target_miss_cnt;
+
     always @(negedge clk_i) begin : branch_monitor
         if (reset_i) begin
-            branch_mispredict_cnt <= 0;
-            branch_mispredict_stall_cycles <= 0;
+            conditional_direction_miss_cnt   <= 0;
+            conditional_target_miss_cnt      <= 0;
+            unconditional_direction_miss_cnt <= 0;
+            unconditional_target_miss_cnt    <= 0;
+            branch_mispredict_stall_cycles   <= 0;
         end else if (pc_src_i[1] && flush_ex_i) begin
-            branch_mispredict_cnt          <= branch_mispredict_cnt + 1;
+            // Conditional direction misses take priority over target misses.
+            case (branch_op_ex_i)
+                `BRANCH: begin
+                    if (pc_src_pred_ex_i != pc_src_res_ex_i)
+                        conditional_direction_miss_cnt <= conditional_direction_miss_cnt + 1;
+                    else if (pc_src_res_ex_i && ~target_match_ex_i)
+                        conditional_target_miss_cnt <= conditional_target_miss_cnt + 1;
+                end
+                `JUMP: begin
+                    // Jumps always predict taken; a cold target suppresses fetch redirection.
+                    unconditional_target_miss_cnt <= unconditional_target_miss_cnt + 1;
+                end
+                default: begin end
+            endcase
             branch_mispredict_stall_cycles <= branch_mispredict_stall_cycles + 1;
             `ifdef PERF_CYCLE_DUMP
                 $fdisplay(perf_dump_handle, "cycle %0d: branch misprediction", cycle_cnt);

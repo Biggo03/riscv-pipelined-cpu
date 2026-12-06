@@ -19,24 +19,31 @@ module branching_buffer (
     input  logic        clk_i,
     input  logic        reset_i,
 
+    // Pipeline control inputs
+    input  logic        stall_ex_i,
+
     // pc inputs
     input  logic [31:0] pc_target_ex_i,
     input  logic [9:0]  pc_fi_i,
     input  logic [9:0]  pc_ex,
 
     // Control inputs
-    input  logic [1:0]  local_src_i,
+    input  logic [1:0]  local_src_fi_i,
+    input  logic [1:0]  local_src_ex_i,
+    input  logic [1:0]  branch_op_fi_i,
     input  logic        pc_src_res_ex_i,
     input  logic        target_match_i,
     input  logic [1:0]  branch_op_ex_i,
 
     // Branch predictor outputs
     output logic        pc_src_pred_fi_o,
-    output logic [31:0] pred_pc_target_fi_o
+    output logic [31:0] pred_pc_target_fi_o,
+    output logic        pred_pc_target_valid_fi_o
 );
 
     // ----- Memories -----
     (* ram_style = "distributed" *) reg [31:0] buffer_entry [1023:0];
+    logic [1023:0] target_valid;
     logic [3:0] lp_outputs [1023:0];
 
     // ----- Control inputs -----
@@ -47,7 +54,8 @@ module branching_buffer (
     genvar i;
 
     //Every group of 4 bits corrosponds to a given pc_ex index
-    assign enable = (branch_op_ex_i != `NON_BRANCH) ? 1'b1 << {pc_ex, local_src_i} : 0;
+    // Train the counter selected when the EX instruction was fetched.
+    assign enable = ((branch_op_ex_i != `NON_BRANCH) & ~stall_ex_i) ? 1'b1 << {pc_ex, local_src_ex_i} : 0;
 
     generate
         for (i = 0; i < 4096; i = i + 1) begin : g_local_predictors
@@ -60,29 +68,37 @@ module branching_buffer (
 
                 // Control inputs
                 .pc_src_res_ex_i                 (pc_src_res_ex_i),
-                .enable_i                       (enable[i]),
+                .enable_i                        (enable[i]),
 
                 // Predictor output
-                .pc_src_pred_o                  (lp_outputs[i/4][i % 4])
+                .pc_src_pred_o                   (lp_outputs[i/4][i % 4])
             );
         end
     endgenerate
 
-    //Execute stage and reset_i logic
-    always @(posedge clk_i) begin
+    // Reset direction counters on the same edge that replaces their target.
+    always_comb begin
+        local_reset = '0;
         if (reset_i) begin
-            local_reset <= {4096{1'b1}};
+            local_reset = '1;
         end else if (~target_match_i && (branch_op_ex_i != `NON_BRANCH)) begin
-            buffer_entry[pc_ex][31:0] <= pc_target_ex_i;
-            local_reset <= 0; //Initilize to 0 to ensure only current branch stays reset_i
-            local_reset[pc_ex] <= 1'b1;
-        end else begin
-            local_reset <= 0; //Ensures all local predictors are ready after a reset_i
+            local_reset[pc_ex] = 1'b1;
         end
     end
 
+    always_ff @(posedge clk_i) begin
+        // Target storage remains synchronous and retains its contents on reset.
+        if (~reset_i && ~target_match_i && (branch_op_ex_i != `NON_BRANCH)) begin
+            buffer_entry[pc_ex][31:0] <= pc_target_ex_i;
+        end
+
+        if (reset_i)                            target_valid <= '0;
+        else if (branch_op_ex_i != `NON_BRANCH) target_valid[pc_ex] <= 1'b1;
+    end
+
     //Fetch stage logic
-    assign pc_src_pred_fi_o = lp_outputs[pc_fi_i][local_src_i];
+    assign pc_src_pred_fi_o = (branch_op_fi_i == `JUMP) ? 1'b1 : lp_outputs[pc_fi_i][local_src_fi_i];
     assign pred_pc_target_fi_o = buffer_entry[pc_fi_i][31:0];
+    assign pred_pc_target_valid_fi_o = target_valid[pc_fi_i];
 
 endmodule

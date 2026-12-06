@@ -24,6 +24,7 @@ module decode_stage (
     input  logic [31:0] pc_plus4_fi_i,
     input  logic [31:0] pred_pc_target_fi_i,
     input  logic        pc_src_pred_fi_i,
+    input  logic [1:0]  local_src_fi_i,
 
     // Control inputs
     input  logic [2:0]  imm_src_de_i,
@@ -44,6 +45,7 @@ module decode_stage (
     output logic [2:0]  funct3_de_o,
     output logic [6:0]  funct7_de_o,
     output logic        pc_src_pred_de_o,
+    output logic [1:0]  local_src_de_o,
 
     // Control outputs
     output logic        valid_de_o
@@ -58,6 +60,7 @@ module decode_stage (
 
     typedef struct packed {
         logic        pc_src_pred;
+        logic [1:0]  local_src;
     } de_control_t;
 
     typedef struct packed {
@@ -87,6 +90,7 @@ module decode_stage (
 
         // Control Signals
         pc_src_pred_fi_i,
+        local_src_fi_i,
 
         // Data Signals
         pc_plus4_fi_i,
@@ -116,6 +120,7 @@ module decode_stage (
 
         // Control Signals
         pc_src_pred_de_o,
+        local_src_de_o,
 
         // Data Signals
         pc_plus4_de_o,
