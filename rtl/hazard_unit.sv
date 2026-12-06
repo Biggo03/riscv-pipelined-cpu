@@ -20,7 +20,7 @@ module hazard_unit (
     input  logic        reset_i,
 
     // Fetch stage inputs
-    input  logic        instr_hit_fi_i,
+    input  logic        instr_hit_if_i,
 
     // Decode stage inputs
     input  logic [4:0]  rs1_de_i,
@@ -50,7 +50,7 @@ module hazard_unit (
     output logic        branch_cache_miss_o,
 
     // Stall outputs
-    output logic        stall_fi_o,
+    output logic        stall_if_o,
     output logic        stall_de_o,
     output logic        stall_ex_o,
     output logic        stall_mem_o,
@@ -95,7 +95,7 @@ module hazard_unit (
             branch_cache_miss_o       <= 1'b0;
             branch_cache_miss_handled <= 1'b0;
         end else begin
-            branch_cache_miss_o <= pc_src_i[1] & ~instr_hit_fi_i & ~branch_cache_miss_handled;
+            branch_cache_miss_o <= pc_src_i[1] & ~instr_hit_if_i & ~branch_cache_miss_handled;
 
             if (~stall_ex_o)      branch_cache_miss_handled <= 1'b0;
             else if (pc_src_i[1]) branch_cache_miss_handled <= 1'b1;
@@ -106,14 +106,14 @@ module hazard_unit (
     assign load_stall = (result_src_ex_i == `RESULT_MEM_DATA) & ((rs1_de_i == rd_ex_i) | (rs2_de_i == rd_ex_i));
 
     // Stalls
-    assign stall_fi_o = (load_stall | ~instr_hit_fi_i) & ~branch_cache_miss_o;
-    assign stall_de_o = load_stall | ~instr_hit_fi_i;
-    assign stall_ex_o = ~instr_hit_fi_i;
-    assign stall_mem_o = ~instr_hit_fi_i;
-    assign stall_wb_o = ~instr_hit_fi_i;
+    assign stall_if_o = (load_stall | ~instr_hit_if_i) & ~branch_cache_miss_o;
+    assign stall_de_o = load_stall | ~instr_hit_if_i;
+    assign stall_ex_o = ~instr_hit_if_i;
+    assign stall_mem_o = ~instr_hit_if_i;
+    assign stall_wb_o = ~instr_hit_if_i;
 
     // Flushes
-    assign flush_ex_o = (pc_src_i[1] & instr_hit_fi_i) | (~stall_mem_o & load_stall);
+    assign flush_ex_o = (pc_src_i[1] & instr_hit_if_i) | (~stall_mem_o & load_stall);
     assign flush_de_o = pc_src_i[1];
 
 endmodule

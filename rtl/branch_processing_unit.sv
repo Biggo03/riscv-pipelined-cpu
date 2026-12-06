@@ -32,10 +32,10 @@ module branch_processing_unit (
         // Instruction decode inputs
         input  logic [2:0]  funct3_ex_i,
         input  logic [1:0]  branch_op_ex_i,
-        input  logic [31:0] instr_fi_i,
+        input  logic [31:0] instr_if_i,
 
         // pc inputs
-        input  logic [9:0]  pc_fi_i,
+        input  logic [9:0]  pc_if_i,
         input  logic [9:0]  pc_ex_i,
         input  logic [31:0] pc_target_ex_i,
 
@@ -48,26 +48,26 @@ module branch_processing_unit (
         output logic [1:0]  pc_src_o,
 
         // Branch predictor outputs
-        output logic [1:0]  local_src_fi_o,
-        output logic [31:0] pred_pc_target_fi_o,
-        output logic        pc_src_pred_fi_o
+        output logic [1:0]  local_src_if_o,
+        output logic [31:0] pred_pc_target_if_o,
+        output logic        pc_src_pred_if_o
     );
 
-    logic [1:0] branch_op_fi;
+    logic [1:0] branch_op_if;
     logic       pc_src_res_ex;
-    logic       pc_src_pred_raw_fi;
-    logic       pred_pc_target_valid_fi;
+    logic       pc_src_pred_raw_if;
+    logic       pred_pc_target_valid_if;
 
     always_comb begin
-        case(instr_fi_i[6:0])
-            `JAL_OP, `JALR_OP: branch_op_fi = `JUMP;
-            `B_TYPE_OP:        branch_op_fi = `BRANCH;
-            default:           branch_op_fi = `NON_BRANCH;
+        case(instr_if_i[6:0])
+            `JAL_OP, `JALR_OP: branch_op_if = `JUMP;
+            `B_TYPE_OP:        branch_op_if = `BRANCH;
+            default:           branch_op_if = `NON_BRANCH;
         endcase
     end
 
     // Fetch and pipeline metadata use the same prediction with a known target.
-    assign pc_src_pred_fi_o = pc_src_pred_raw_fi & pred_pc_target_valid_fi;
+    assign pc_src_pred_if_o = pc_src_pred_raw_if & pred_pc_target_valid_if;
 
     branch_resolution_unit u_branch_resolution_unit (
         // Instruction decode inputs
@@ -93,10 +93,10 @@ module branch_processing_unit (
         .stall_ex_i                      (stall_ex_i),
 
         // Fetch instruction decode input
-        .branch_op_fi_i                  (branch_op_fi),
+        .branch_op_if_i                  (branch_op_if),
 
         // pc inputs
-        .pc_fi_i                         (pc_fi_i),
+        .pc_if_i                         (pc_if_i),
         .pc_ex_i                         (pc_ex_i),
         .pc_target_ex_i                  (pc_target_ex_i),
 
@@ -107,18 +107,18 @@ module branch_processing_unit (
         .local_src_ex_i                  (local_src_ex_i),
 
         // Predictor outputs
-        .local_src_fi_o                  (local_src_fi_o),
-        .pc_src_pred_fi_o                (pc_src_pred_raw_fi),
-        .pred_pc_target_fi_o             (pred_pc_target_fi_o),
-        .pred_pc_target_valid_fi_o       (pred_pc_target_valid_fi)
+        .local_src_if_o                  (local_src_if_o),
+        .pc_src_pred_if_o                (pc_src_pred_raw_if),
+        .pred_pc_target_if_o             (pred_pc_target_if_o),
+        .pred_pc_target_valid_if_o       (pred_pc_target_valid_if)
     );
 
     branch_control_unit u_branch_control_unit (
         // Instruction decode inputs
-        .op_fi_i                         (instr_fi_i[6:5]),
+        .op_if_i                         (instr_if_i[6:5]),
 
         // Predictor inputs
-        .pc_src_pred_fi_i                (pc_src_pred_fi_o),
+        .pc_src_pred_if_i                (pc_src_pred_if_o),
         .pc_src_pred_ex_i                (pc_src_pred_ex_i),
 
         // Branch resolution inputs

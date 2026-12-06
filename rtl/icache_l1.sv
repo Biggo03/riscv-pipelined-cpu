@@ -29,14 +29,14 @@ module icache_l1 #(
     input  logic [1:0]  branch_op_ex_i,
 
     // Address & data inputs
-    input  logic [31:0] pc_fi_i,
+    input  logic [31:0] pc_if_i,
     input  logic [63:0] rep_word_i,
 
     // data outputs
-    output logic [31:0] instr_fi_o,
+    output logic [31:0] instr_if_o,
 
     // Status outputs
-    output logic        instr_hit_fi_o,
+    output logic        instr_hit_if_o,
     output logic        ic_repl_permit_o
 );
 
@@ -58,9 +58,9 @@ module icache_l1 #(
     // ----- Replacement control -----
     logic ic_repl_grant;
 
-    assign block = pc_fi_i[b-1:0];
-    assign set = pc_fi_i[s+b-1:b];
-    assign tag = pc_fi_i[31:s+b];
+    assign block = pc_if_i[b-1:0];
+    assign set = pc_if_i[s+b-1:b];
+    assign tag = pc_if_i[31:s+b];
 
     assign ic_repl_grant = ic_repl_permit_o & l2_repl_ready_i;
 
@@ -113,11 +113,11 @@ module icache_l1 #(
 
         // Control outputs
         .active_array_o                 (active_array),
-        .instr_hit_fi_o                  (instr_hit_fi_o),
+        .instr_hit_if_o                  (instr_hit_if_o),
         .ic_repl_permit_o               (ic_repl_permit_o)
     );
 
     //Assign output
-    assign instr_fi_o = data_array[set];
+    assign instr_if_o = data_array[set];
 
 endmodule

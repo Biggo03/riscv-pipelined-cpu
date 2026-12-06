@@ -173,7 +173,7 @@
         .pc_src_res_ex_i  (u_riscv_top.u_pipelined_riscv_core.u_branch_processing_unit.pc_src_res_ex),
         .target_match_ex_i (u_riscv_top.u_pipelined_riscv_core.target_match_ex),
 
-        .instr_hit_fi_i   (`ICACHE_HIER.instr_hit_fi_o),
+        .instr_hit_if_i   (`ICACHE_HIER.instr_hit_if_o),
         .flush_ex_i       (`HAZARD_UNIT_HIER.flush_ex_o),
 
         .perf_dump_handle (perf_dump_handle)

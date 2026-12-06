@@ -90,7 +90,7 @@ module hazard_unit_tb();
         .branch_cache_miss_o            (branch_cache_miss),
 
         // Fetch stage inputs
-        .instr_hit_fi_i                 (instr_hit_f),
+        .instr_hit_if_i                 (instr_hit_f),
 
         // Decode stage inputs
         .rs1_de_i                       (rs1_d),
@@ -117,7 +117,7 @@ module hazard_unit_tb();
         .csr_we_wb_i                    (csr_we_w),
 
         // stall outputs
-        .stall_fi_o                     (stall_f),
+        .stall_if_o                     (stall_f),
         .stall_de_o                     (stall_d),
         .stall_ex_o                     (stall_e),
         .stall_mem_o                    (stall_m),

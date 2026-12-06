@@ -10,7 +10,7 @@
 //
 //  Parameters:   N/A
 //
-//  Notes:        Uses pc_ex for corrections, and local predictor updates, uses pc_fi_i for fetching predictions
+//  Notes:        Uses pc_ex for corrections, and local predictor updates, uses pc_if_i for fetching predictions
 //==============================================================//
 `include "control_macros.sv"
 
@@ -24,21 +24,21 @@ module branching_buffer (
 
     // pc inputs
     input  logic [31:0] pc_target_ex_i,
-    input  logic [9:0]  pc_fi_i,
+    input  logic [9:0]  pc_if_i,
     input  logic [9:0]  pc_ex,
 
     // Control inputs
-    input  logic [1:0]  local_src_fi_i,
+    input  logic [1:0]  local_src_if_i,
     input  logic [1:0]  local_src_ex_i,
-    input  logic [1:0]  branch_op_fi_i,
+    input  logic [1:0]  branch_op_if_i,
     input  logic        pc_src_res_ex_i,
     input  logic        target_match_i,
     input  logic [1:0]  branch_op_ex_i,
 
     // Branch predictor outputs
-    output logic        pc_src_pred_fi_o,
-    output logic [31:0] pred_pc_target_fi_o,
-    output logic        pred_pc_target_valid_fi_o
+    output logic        pc_src_pred_if_o,
+    output logic [31:0] pred_pc_target_if_o,
+    output logic        pred_pc_target_valid_if_o
 );
 
     // ----- Memories -----
@@ -97,8 +97,8 @@ module branching_buffer (
     end
 
     //Fetch stage logic
-    assign pc_src_pred_fi_o = (branch_op_fi_i == `JUMP) ? 1'b1 : lp_outputs[pc_fi_i][local_src_fi_i];
-    assign pred_pc_target_fi_o = buffer_entry[pc_fi_i][31:0];
-    assign pred_pc_target_valid_fi_o = target_valid[pc_fi_i];
+    assign pc_src_pred_if_o = (branch_op_if_i == `JUMP) ? 1'b1 : lp_outputs[pc_if_i][local_src_if_i];
+    assign pred_pc_target_if_o = buffer_entry[pc_if_i][31:0];
+    assign pred_pc_target_valid_if_o = target_valid[pc_if_i];
 
 endmodule

@@ -22,7 +22,7 @@ module performance_monitor (
     input logic        target_match_ex_i,
 
     // cache related signals
-    input logic        instr_hit_fi_i,
+    input logic        instr_hit_if_i,
     input logic        flush_ex_i,
 
     // file handle
@@ -84,7 +84,7 @@ module performance_monitor (
     always @(negedge clk_i) begin : load_stall_monitor
         if (reset_i) begin
             load_stall_cnt <= 0;
-        end else if (load_stall_i && instr_hit_fi_i) begin
+        end else if (load_stall_i && instr_hit_if_i) begin
             load_stall_cnt <= load_stall_cnt + 1;
             `ifdef PERF_CYCLE_DUMP
                 $fdisplay(perf_dump_handle, "cycle %0d: load stall", cycle_cnt);
@@ -133,10 +133,10 @@ module performance_monitor (
         end
     end
 
-    logic instr_hit_fi_reg;
+    logic instr_hit_if_reg;
     logic flush_ex_reg;
     always_ff @(posedge clk_i) begin
-        instr_hit_fi_reg <= instr_hit_fi_i;
+        instr_hit_if_reg <= instr_hit_if_i;
         flush_ex_reg     <= flush_ex_i;
     end
 
@@ -146,13 +146,13 @@ module performance_monitor (
         if (reset_i) begin
             icache_miss_cnt <= 0;
             icache_miss_stall_cycles <= 0;
-        end else if ((~instr_hit_fi_i && instr_hit_fi_reg) || (~instr_hit_fi_i && flush_ex_reg)) begin
+        end else if ((~instr_hit_if_i && instr_hit_if_reg) || (~instr_hit_if_i && flush_ex_reg)) begin
             icache_miss_cnt <= icache_miss_cnt + 1;
             icache_miss_stall_cycles <= icache_miss_stall_cycles + 1;
             `ifdef PERF_CYCLE_DUMP
                 $fdisplay(perf_dump_handle, "cycle %0d: icache miss", cycle_cnt);
             `endif
-        end else if (~instr_hit_fi_i) begin
+        end else if (~instr_hit_if_i) begin
             icache_miss_stall_cycles <= icache_miss_stall_cycles + 1;
         end
     end

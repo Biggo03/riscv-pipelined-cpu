@@ -40,7 +40,7 @@ module instr_cache_ctlr_tb();
         .branch_cache_miss_i            (branch_cache_miss),
         .branch_op_ex_i                 (branch_op_e),
         .active_array_o                 (active_array),
-        .instr_hit_fi_o                 (instr_hit_f),
+        .instr_hit_if_o                 (instr_hit_f),
         .ic_repl_permit_o               (ic_repl_permit)
     );
 

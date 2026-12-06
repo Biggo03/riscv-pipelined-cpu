@@ -19,9 +19,9 @@ module data_path (
     input  logic        reset_i,
 
     // data inputs
-    input  logic [31:0] instr_fi_i,
+    input  logic [31:0] instr_if_i,
     input  logic [31:0] read_data_mem_i,
-    input  logic [31:0] pred_pc_target_fi_i,
+    input  logic [31:0] pred_pc_target_if_i,
 
     // Control inputs
     input  logic [2:0]  imm_src_de_i,
@@ -37,8 +37,8 @@ module data_path (
     input  logic [1:0]  csr_control_de_i,
     input  logic        csr_src_de_i,
     input  logic [1:0]  pc_src_i,
-    input  logic        pc_src_pred_fi_i,
-    input  logic [1:0]  local_src_fi_i,
+    input  logic        pc_src_pred_if_i,
+    input  logic [1:0]  local_src_if_i,
 
     // Hazard control inputs
     input  logic [1:0]  forward_a_ex_i,
@@ -47,7 +47,7 @@ module data_path (
     input  logic        flush_de_i,
     input  logic        flush_ex_i,
     input  logic        stall_de_i,
-    input  logic        stall_fi_i,
+    input  logic        stall_if_i,
     input  logic        stall_ex_i,
     input  logic        stall_mem_i,
     input  logic        stall_wb_i,
@@ -55,7 +55,7 @@ module data_path (
     // Memory outputs
     output logic [31:0] alu_result_mem_o,
     output logic [31:0] write_data_mem_o,
-    output logic [31:0] pc_fi_o,
+    output logic [31:0] pc_if_o,
     output logic [2:0]  width_src_mem_o,
     output logic        mem_write_mem_o,
 
@@ -96,7 +96,7 @@ module data_path (
 );
 
     // ----- Fetch stage -----
-    logic [31:0] pc_plus4_fi;
+    logic [31:0] pc_plus4_if;
 
     // ----- Decode stage -----
     logic [31:0] instr_de;
@@ -161,15 +161,15 @@ module data_path (
         // pc inputs
         .pc_target_ex_i                  (pc_target_ex_o),
         .pc_plus4_ex_i                   (pc_plus4_ex),
-        .pred_pc_target_fi_i             (pred_pc_target_fi_i),
+        .pred_pc_target_if_i             (pred_pc_target_if_i),
         .pc_src_i                       (pc_src_i),
 
         // Control inputs
-        .stall_fi_i                      (stall_fi_i),
+        .stall_if_i                      (stall_if_i),
 
         // pc outputs
-        .pc_fi_o                         (pc_fi_o),
-        .pc_plus4_fi_o                   (pc_plus4_fi)
+        .pc_if_o                         (pc_if_o),
+        .pc_plus4_if_o                   (pc_plus4_if)
     );
 
     decode_stage u_decode_stage (
@@ -178,12 +178,12 @@ module data_path (
         .reset_i                        (reset_i),
 
         // Instruction & pc inputs
-        .instr_fi_i                      (instr_fi_i),
-        .pc_fi_i                         (pc_fi_o),
-        .pc_plus4_fi_i                   (pc_plus4_fi),
-        .pred_pc_target_fi_i             (pred_pc_target_fi_i),
-        .pc_src_pred_fi_i                (pc_src_pred_fi_i),
-        .local_src_fi_i                  (local_src_fi_i),
+        .instr_if_i                      (instr_if_i),
+        .pc_if_i                         (pc_if_o),
+        .pc_plus4_if_i                   (pc_plus4_if),
+        .pred_pc_target_if_i             (pred_pc_target_if_i),
+        .pc_src_pred_if_i                (pc_src_pred_if_i),
+        .local_src_if_i                  (local_src_if_i),
 
         // Control inputs
         .imm_src_de_i                    (imm_src_de_i),

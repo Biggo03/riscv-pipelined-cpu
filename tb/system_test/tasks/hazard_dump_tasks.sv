@@ -25,7 +25,7 @@ endtask
 task automatic dump_hazard_unit_stall(int reg_dump_handle);
 begin
     $fdisplay(reg_dump_handle, "    stall:");
-    $fdisplay(reg_dump_handle, "      stall_fi_o: \"0b%b\"", `HAZARD_UNIT_HIER.stall_fi_o);
+    $fdisplay(reg_dump_handle, "      stall_if_o: \"0b%b\"", `HAZARD_UNIT_HIER.stall_if_o);
     $fdisplay(reg_dump_handle, "      stall_de_o: \"0b%b\"", `HAZARD_UNIT_HIER.stall_de_o);
     $fdisplay(reg_dump_handle, "      stall_ex_o: \"0b%b\"", `HAZARD_UNIT_HIER.stall_ex_o);
     $fdisplay(reg_dump_handle, "      stall_mem_o: \"0b%b\"", `HAZARD_UNIT_HIER.stall_mem_o);

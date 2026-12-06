@@ -18,14 +18,14 @@ module pipelined_riscv_core ( // Clock & reset_i
     input  logic        reset_i,
 
     // Instruction fetch inputs
-    input  logic [31:0] instr_fi_i,
-    input  logic        instr_hit_fi_i,
+    input  logic [31:0] instr_if_i,
+    input  logic        instr_hit_if_i,
 
     // Memory data inputs
     input  logic [31:0] read_data_mem_i,
 
     // pc outputs
-    output logic [31:0] pc_fi_o,
+    output logic [31:0] pc_if_o,
 
     // ALU & memory outputs
     output logic [31:0] alu_result_mem_o,
@@ -78,7 +78,7 @@ module pipelined_riscv_core ( // Clock & reset_i
     logic [1:0] forward_a_ex;
     logic [1:0] forward_b_ex;
     logic [1:0] forward_csr_ex;
-    logic       stall_fi;
+    logic       stall_if;
     logic       stall_de;
     logic       stall_ex;
     logic       stall_mem;
@@ -99,10 +99,10 @@ module pipelined_riscv_core ( // Clock & reset_i
     logic [1:0]  local_src_ex;
 
     // ----- Branch processing unit outputs -----
-    logic [31:0] pred_pc_target_fi;
+    logic [31:0] pred_pc_target_if;
     logic [1:0]  pc_src;
-    logic        pc_src_pred_fi;
-    logic [1:0]  local_src_fi;
+    logic        pc_src_pred_if;
+    logic [1:0]  local_src_if;
 
 
     control_unit u_control_unit (
@@ -134,7 +134,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .reset_i                         (reset_i),
 
         // Fetch stage inputs
-        .instr_hit_fi_i                 (instr_hit_fi_i),
+        .instr_hit_if_i                 (instr_hit_if_i),
 
         // Decode stage inputs
         .rs1_de_i                        (rs1_de),
@@ -164,7 +164,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .branch_cache_miss_o             (branch_cache_miss_o),
 
         // stall outputs
-        .stall_fi_o                      (stall_fi),
+        .stall_if_o                      (stall_if),
         .stall_de_o                      (stall_de),
         .stall_ex_o                      (stall_ex),
         .stall_mem_o                     (stall_mem),
@@ -197,10 +197,10 @@ module pipelined_riscv_core ( // Clock & reset_i
         // Instruction decode inputs
         .funct3_ex_i                     (funct3_ex),
         .branch_op_ex_i                  (branch_op_ex_o),
-        .instr_fi_i                      (instr_fi_i),
+        .instr_if_i                      (instr_if_i),
 
         // pc inputs
-        .pc_fi_i                         (pc_fi_o[11:2]),
+        .pc_if_i                         (pc_if_o[11:2]),
         .pc_ex_i                         (pc_ex[11:2]),
         .pc_target_ex_i                  (pc_target_ex),
 
@@ -213,9 +213,9 @@ module pipelined_riscv_core ( // Clock & reset_i
         .pc_src_o                        (pc_src),
 
         // Predictor outputs
-        .pred_pc_target_fi_o             (pred_pc_target_fi),
-        .pc_src_pred_fi_o                (pc_src_pred_fi),
-        .local_src_fi_o                  (local_src_fi)
+        .pred_pc_target_if_o             (pred_pc_target_if),
+        .pc_src_pred_if_o                (pc_src_pred_if),
+        .local_src_if_o                  (local_src_if)
     );
 
     data_path u_data_path (
@@ -224,11 +224,11 @@ module pipelined_riscv_core ( // Clock & reset_i
         .reset_i                         (reset_i),
 
         // Instruction fetch inputs
-        .instr_fi_i                      (instr_fi_i),
-        .pred_pc_target_fi_i             (pred_pc_target_fi),
+        .instr_if_i                      (instr_if_i),
+        .pred_pc_target_if_i             (pred_pc_target_if),
         .pc_src_i                        (pc_src),
-        .pc_src_pred_fi_i                (pc_src_pred_fi),
-        .local_src_fi_i                  (local_src_fi),
+        .pc_src_pred_if_i                (pc_src_pred_if),
+        .local_src_if_i                  (local_src_if),
 
         // Memory inputs
         .read_data_mem_i                 (read_data_mem_i),
@@ -252,7 +252,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .flush_de_i                      (flush_de),
         .flush_ex_i                      (flush_ex),
         .stall_de_i                      (stall_de),
-        .stall_fi_i                      (stall_fi),
+        .stall_if_i                      (stall_if),
         .stall_ex_i                      (stall_ex),
         .stall_mem_i                     (stall_mem),
         .stall_wb_i                      (stall_wb),
@@ -260,7 +260,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         // data outputs
         .alu_result_mem_o                 (alu_result_mem_o),
         .write_data_mem_o                 (write_data_mem_o),
-        .pc_fi_o                          (pc_fi_o),
+        .pc_if_o                          (pc_if_o),
         .width_src_mem_o                  (width_src_mem_o),
         .mem_write_mem_o                  (mem_write_mem_o),
 

@@ -29,7 +29,7 @@ module branching_buffer_tb();
     logic [31:0] pc_target_e;
     logic [9:0]  pc_f;
     logic [9:0]  pc_e;
-    logic [1:0]  local_src_fi;
+    logic [1:0]  local_src_if;
     logic [1:0]  local_src_ex;
     logic [1:0]  branch_op_e;
     logic [1:0]  branch_op_f;
@@ -46,17 +46,17 @@ module branching_buffer_tb();
         .reset_i                        (reset),
         .stall_ex_i                     (stall_ex),
         .pc_target_ex_i                  (pc_target_e),
-        .pc_fi_i                         (pc_f),
+        .pc_if_i                         (pc_f),
         .pc_ex                           (pc_e),
-        .local_src_fi_i                  (local_src_fi),
+        .local_src_if_i                  (local_src_if),
         .local_src_ex_i                  (local_src_ex),
         .pc_src_res_ex_i                 (pc_src_res_e),
         .target_match_i                 (target_match),
-        .branch_op_fi_i                 (branch_op_f),
+        .branch_op_if_i                 (branch_op_f),
         .branch_op_ex_i                  (branch_op_e),
-        .pc_src_pred_fi_o                (pc_src_pred_f),
-        .pred_pc_target_fi_o             (pred_pc_target_f),
-        .pred_pc_target_valid_fi_o       (pred_pc_target_valid_f)
+        .pc_src_pred_if_o                (pc_src_pred_f),
+        .pred_pc_target_if_o             (pred_pc_target_f),
+        .pred_pc_target_valid_if_o       (pred_pc_target_valid_f)
     );
 
     always begin
@@ -69,7 +69,7 @@ module branching_buffer_tb();
         error_cnt = 0;
 
         //Initialize
-        clk = 0; reset = 1; pc_target_e = 0; pc_f = 0; pc_e = 0; local_src_fi = 0; local_src_ex = 0;
+        clk = 0; reset = 1; pc_target_e = 0; pc_f = 0; pc_e = 0; local_src_if = 0; local_src_ex = 0;
         pc_src_res_e = 0; target_match = 0; branch_op_e = 0; branch_op_f = `NON_BRANCH;
         stall_ex = 0;
 
@@ -79,7 +79,7 @@ module branching_buffer_tb();
         #100;
         // Jump direction bypasses every freshly reset history counter.
         for (int history = 0; history < 4; history++) begin
-            local_src_fi = 2'(history);
+            local_src_if = 2'(history);
             branch_op_f = `JUMP;
             #1;
             `CHECK(pc_src_pred_f === 1, "[%t] Jump must predict taken after reset", $time)
@@ -88,7 +88,7 @@ module branching_buffer_tb();
             #1;
             `CHECK(pc_src_pred_f === 0, "[%t] Conditional branch must use its counter", $time)
         end
-        local_src_fi = 0;
+        local_src_if = 0;
         branch_op_f = `NON_BRANCH;
         #2;
         branch_op_e[0] = 1;
@@ -112,7 +112,7 @@ module branching_buffer_tb();
         end
 
         //Check to see if branch updates work correctly (Should be in WU)
-        pc_e = 0; pc_f = 0; local_src_fi = 0; local_src_ex = 0; branch_op_e[0] = 1; pc_src_res_e = 1;
+        pc_e = 0; pc_f = 0; local_src_if = 0; local_src_ex = 0; branch_op_e[0] = 1; pc_src_res_e = 1;
         #10;
         `CHECK(pc_src_pred_f === 1, "[%t] Local predictor transition failed (first)", $time)
 
@@ -144,7 +144,7 @@ module branching_buffer_tb();
         `CHECK(pc_src_pred_f === 1, "[%t] Local reset failed (second)", $time)
 
         //Ensure taking correct local predictor based on local_src
-        pc_e = 100; pc_target_e = 1001; local_src_fi = 1; local_src_ex = 1; target_match = 0; pc_src_res_e = 1;
+        pc_e = 100; pc_target_e = 1001; local_src_if = 1; local_src_ex = 1; target_match = 0; pc_src_res_e = 1;
         #10;
         `CHECK(pc_src_pred_f === 0 && pred_pc_target_f == 1, "[%t] local_src indexed incorrectly", $time)
 
@@ -155,7 +155,7 @@ module branching_buffer_tb();
         `CHECK(pc_src_pred_f === 1 && pred_pc_target_f === 1001, "[%t] Incorrect local branch update on change (first)", $time)
 
         //Ensure other local predictors not changed
-        local_src_fi = 0; local_src_ex = 0; pc_src_res_e = 0;
+        local_src_if = 0; local_src_ex = 0; pc_src_res_e = 0;
         #10;
         `CHECK(pc_src_pred_f === 0 && pred_pc_target_f === 1001, "[%t] Incorrect local branch update on change (second)", $time)
 
@@ -167,7 +167,7 @@ module branching_buffer_tb();
         @(negedge clk);
         pc_f = 500;
         pc_e = 500;
-        local_src_fi = 3;
+        local_src_if = 3;
         local_src_ex = 3;
         branch_op_f = `JUMP;
         branch_op_e = `JUMP;
@@ -218,13 +218,13 @@ module branching_buffer_tb();
         #1;
         `CHECK(pred_pc_target_valid_f === 1 && pred_pc_target_f === 2000, "[%t] Matching retained target must become valid again", $time)
 
-        // Train the saved EX history while FI independently reads another history.
-        for (int fi_history = 0; fi_history < 4; fi_history++) begin
+        // Train the saved EX history while IF independently reads another history.
+        for (int if_history = 0; if_history < 4; if_history++) begin
             for (int ex_history = 0; ex_history < 4; ex_history++) begin
                 @(negedge clk);
-                pc_e = 10'(700 + 4 * fi_history + ex_history);
+                pc_e = 10'(700 + 4 * if_history + ex_history);
                 pc_f = pc_e;
-                local_src_fi = 2'(fi_history);
+                local_src_if = 2'(if_history);
                 local_src_ex = 2'(ex_history);
                 branch_op_f = `BRANCH;
                 branch_op_e = `BRANCH;
@@ -233,9 +233,9 @@ module branching_buffer_tb();
                 #1;
                 branch_op_e = `NON_BRANCH;
                 #1;
-                `CHECK(pc_src_pred_f === (fi_history == ex_history), "[%t] FI must read its own history counter", $time)
+                `CHECK(pc_src_pred_f === (if_history == ex_history), "[%t] IF must read its own history counter", $time)
                 for (int history = 0; history < 4; history++) begin
-                    local_src_fi = 2'(history);
+                    local_src_if = 2'(history);
                     #1;
                     `CHECK(pc_src_pred_f === (history == ex_history), "[%t] Only the saved EX history counter should train", $time)
                 end
@@ -246,7 +246,7 @@ module branching_buffer_tb();
         @(negedge clk);
         pc_e = 900;
         pc_f = 900;
-        local_src_fi = 2;
+        local_src_if = 2;
         local_src_ex = 2;
         branch_op_e = `BRANCH;
         pc_src_res_e = 1;

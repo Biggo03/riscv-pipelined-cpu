@@ -100,13 +100,13 @@ Examples:
 
 - `clk_i`, `reset_i`
 - `alu_control_i`, `result_wb_o`
-- `pc_fi`, `imm_ext_ex`, `csr_result_mem`
+- `pc_if`, `imm_ext_ex`, `csr_result_mem`
 
 ### Stage suffixes
 
 Use these stage abbreviations consistently:
 
-- `fi` = fetch
+- `if` = instruction fetch
 - `de` = decode
 - `ex` = execute
 - `mem` = memory
@@ -114,14 +114,14 @@ Use these stage abbreviations consistently:
 
 The stage token goes before the direction suffix:
 
-- `instr_fi_i`
+- `instr_if_i`
 - `branch_op_ex_i`
 - `result_src_mem_o`
 - `reg_write_wb_o`
 
 For internal non-port signals, keep the same stage token without `_i/_o`:
 
-- `pc_plus4_fi`
+- `pc_plus4_if`
 - `instr_de`
 - `alu_result_ex`
 - `result_wb`

@@ -65,12 +65,12 @@ module icache_l1_dir_tb();
         .clk_i                          (clk),
         .reset_i                        (reset),
         .l2_repl_ready_i                (l2_repl_ready),
-        .pc_fi_i                        (pc_f),
+        .pc_if_i                        (pc_f),
         .rep_word_i                     (rep_word),
         .branch_cache_miss_i            (branch_cache_miss),
         .branch_op_ex_i                 (branch_op_e),
-        .instr_fi_o                     (instr_f),
-        .instr_hit_fi_o                 (instr_hit_f),
+        .instr_if_o                     (instr_f),
+        .instr_hit_if_o                 (instr_hit_f),
         .ic_repl_permit_o               ()
     );
 

@@ -16,8 +16,8 @@
 
 module branch_control_unit (
     // Control inputs
-    input  logic [1:0] op_fi_i,
-    input  logic       pc_src_pred_fi_i,
+    input  logic [1:0] op_if_i,
+    input  logic       pc_src_pred_if_i,
     input  logic       pc_src_pred_ex_i,
     input  logic [1:0] branch_op_ex_i,
     input  logic       target_match_ex_i,
@@ -35,7 +35,7 @@ module branch_control_unit (
 
     //Prediction logic
     always_comb begin
-        if (op_fi_i == 2'b11 & pc_src_pred_fi_i) first_stage_out = `PC_SRC_PRED_F;
+        if (op_if_i == 2'b11 & pc_src_pred_if_i) first_stage_out = `PC_SRC_PRED_F;
         else                                     first_stage_out = `PC_SRC_SEQ_F;
     end
 

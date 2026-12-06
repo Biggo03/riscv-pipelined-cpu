@@ -29,7 +29,7 @@ module instr_cache_ctlr #(
 
     // Control outputs
     output logic [S-1:0]          active_array_o,
-    output logic                  instr_hit_fi_o,
+    output logic                  instr_hit_if_o,
     output logic                  ic_repl_permit_o
 );
 
@@ -45,7 +45,7 @@ module instr_cache_ctlr #(
 
     // Decode input set
     assign active_array_o = 1'b1 << set_i;
-    assign instr_hit_fi_o = ~miss_array_i[set_i];
+    assign instr_hit_if_o = ~miss_array_i[set_i];
 
     // Recovery blocks replacement even after the branch delay has completed.
     assign ic_repl_permit_o = reset_i ? 1'b0 : ((branch_op_ex_i == `NON_BRANCH) |
@@ -63,8 +63,8 @@ module instr_cache_ctlr #(
         next_state = present_state;
 
         case (present_state)
-            READY_TO_DELAY: if (~ic_repl_permit_o & ~instr_hit_fi_o) next_state = DELAY_COMPLETE;
-            DELAY_COMPLETE: if (instr_hit_fi_o | branch_cache_miss_i)      next_state = READY_TO_DELAY;
+            READY_TO_DELAY: if (~ic_repl_permit_o & ~instr_hit_if_o) next_state = DELAY_COMPLETE;
+            DELAY_COMPLETE: if (instr_hit_if_o | branch_cache_miss_i)      next_state = READY_TO_DELAY;
             default: next_state = READY_TO_DELAY;
         endcase
     end

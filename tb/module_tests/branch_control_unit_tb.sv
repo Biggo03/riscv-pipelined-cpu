@@ -32,12 +32,12 @@ module branch_control_unit_tb();
     logic [2:0] test;
 
     branch_control_unit u_DUT (
-        .op_f_i                         (op),
-        .pc_src_pred_f_i                (pc_src_pred_f),
-        .pc_src_pred_e_i                (pc_src_pred_e),
-        .branch_op_e_i                  (branch_op_e),
-        .target_match_e_i               (target_match_e),
-        .pc_src_res_e_i                 (pc_src_res_e),
+        .op_if_i                        (op),
+        .pc_src_pred_if_i               (pc_src_pred_f),
+        .pc_src_pred_ex_i               (pc_src_pred_e),
+        .branch_op_ex_i                 (branch_op_e),
+        .target_match_ex_i              (target_match_e),
+        .pc_src_res_ex_i                (pc_src_res_e),
         .pc_src_o                       (pc_src)
     );
 

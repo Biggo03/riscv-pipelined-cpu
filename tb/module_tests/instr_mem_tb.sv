@@ -37,7 +37,7 @@ module instr_mem_tb();
         .rd_o                           (instr_f),
 
         // Status outputs
-        .instr_hit_f_o                  (instr_hit_f),
+        .instr_hit_if_o                 (instr_hit_f),
         .ic_repl_permit_o               (ic_repl_permit)
     );
 

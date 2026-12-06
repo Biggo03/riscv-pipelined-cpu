@@ -25,13 +25,13 @@ module riscv_top (
 );
 
     // ----- Pipeline signals -----
-    (* keep = "true" *) logic [31:0] pc_fi;
-    (* keep = "true" *) logic [31:0] instr_fi;
+    (* keep = "true" *) logic [31:0] pc_if;
+    (* keep = "true" *) logic [31:0] instr_if;
     (* keep = "true" *) logic [31:0] read_data_mem;
     (* keep = "true" *) logic [2:0]  width_src_mem;
 
     // ----- Cache control -----
-    (* keep = "true" *) logic        instr_hit_fi;
+    (* keep = "true" *) logic        instr_hit_if;
 `ifndef NO_ICACHE
     `ifdef SIM
     (* keep = "true" *) logic        ic_repl_permit;
@@ -50,14 +50,14 @@ module riscv_top (
         .reset_i                        (reset_i),
 
         // Instruction fetch inputs
-        .instr_fi_i                     (instr_fi),
-        .instr_hit_fi_i                 (instr_hit_fi),
+        .instr_if_i                     (instr_if),
+        .instr_hit_if_i                 (instr_hit_if),
 
         // Memory inputs
         .read_data_mem_i                (read_data_mem),
 
         // pc outputs
-        .pc_fi_o                        (pc_fi),
+        .pc_if_o                        (pc_if),
 
         // ALU & memory outputs
         .alu_result_mem_o                (alu_result_mem_o),
@@ -91,14 +91,14 @@ module riscv_top (
         .branch_op_ex_i                  (branch_op_ex),
 
         // Address & data inputs
-        .pc_fi_i                         (pc_fi),
+        .pc_if_i                         (pc_if),
         .rep_word_i                     (rep_word),
 
         // data outputs
-        .instr_fi_o                      (instr_fi),
+        .instr_if_o                      (instr_if),
 
         // Status outputs
-        .instr_hit_fi_o                  (instr_hit_fi),
+        .instr_hit_if_o                  (instr_hit_if),
         `ifdef SIM
         .ic_repl_permit_o               (ic_repl_permit)
         `else
@@ -111,9 +111,9 @@ module riscv_top (
             .clk_i                          (clk_i),
             .reset_i                        (reset_i),
 
-            .addr_i                         (pc_fi),
+            .addr_i                         (pc_if),
             .ic_repl_permit_i               (ic_repl_permit),
-            .cache_hit_i                    (instr_hit_fi),
+            .cache_hit_i                    (instr_hit_if),
 
             .rep_ready_o                    (l2_repl_ready),
             .rep_word_o                     (rep_word)
@@ -123,13 +123,13 @@ module riscv_top (
 `else
     instr_mem u_instr_mem (
         // Address & data inputs
-        .addr                           (pc_fi),
+        .addr                           (pc_if),
 
         // data outputs
-        .rd_o                           (instr_fi),
+        .rd_o                           (instr_if),
 
         // Status outputs
-        .instr_hit_fi_o                  (instr_hit_fi),
+        .instr_hit_if_o                  (instr_hit_if),
         .ic_repl_permit_o               ()
     );
 `endif

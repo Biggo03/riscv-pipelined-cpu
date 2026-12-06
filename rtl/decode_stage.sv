@@ -19,12 +19,12 @@ module decode_stage (
     input  logic        reset_i,
 
     // Data inputs
-    input  logic [31:0] instr_fi_i,
-    input  logic [31:0] pc_fi_i,
-    input  logic [31:0] pc_plus4_fi_i,
-    input  logic [31:0] pred_pc_target_fi_i,
-    input  logic        pc_src_pred_fi_i,
-    input  logic [1:0]  local_src_fi_i,
+    input  logic [31:0] instr_if_i,
+    input  logic [31:0] pc_if_i,
+    input  logic [31:0] pc_plus4_if_i,
+    input  logic [31:0] pred_pc_target_if_i,
+    input  logic        pc_src_pred_if_i,
+    input  logic [1:0]  local_src_if_i,
 
     // Control inputs
     input  logic [2:0]  imm_src_de_i,
@@ -84,17 +84,17 @@ module decode_stage (
 
     assign inputs_de = {
         // Meta Signals
-        pc_fi_i,
-        instr_fi_i,
+        pc_if_i,
+        instr_if_i,
         1'b1,
 
         // Control Signals
-        pc_src_pred_fi_i,
-        local_src_fi_i,
+        pc_src_pred_if_i,
+        local_src_if_i,
 
         // Data Signals
-        pc_plus4_fi_i,
-        pred_pc_target_fi_i
+        pc_plus4_if_i,
+        pred_pc_target_if_i
     };
 
     flop #(

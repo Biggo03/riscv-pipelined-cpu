@@ -247,7 +247,7 @@ module execute_stage (
    // Check Branch Prediction
     always_comb begin
         if (pc_target_ex_o == pred_pc_target_ex) target_match_ex_o = 1;
-        else                                   target_match_ex_o = 0;
+        else                                     target_match_ex_o = 0;
     end
 
     // Multiplexer Logic
