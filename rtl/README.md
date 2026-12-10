@@ -1,6 +1,6 @@
 # RTL
 
-Synthesizable SystemVerilog source for the processor.
+Synthesizable SystemVerilog source for the processor and memory subsystem.
 
 ## Top Level
 
@@ -37,11 +37,11 @@ Synthesizable SystemVerilog source for the processor.
 
 ## Memory and Cache
 
-- `icache_l1.sv`
-- `instr_cache_ctlr.sv`
-- `instr_cache_set_multi.sv`
-- `instr_mem.sv`
-- `data_mem.sv`
+- [memory/](memory/) – Memory subsystem and instruction-cache RTL.
+
+The [planned memory transaction interface](../docs/memory_docs/memory_interface.md)
+is a specification for subsequent development; these modules retain their
+existing interfaces.
 
 ## CSR
 

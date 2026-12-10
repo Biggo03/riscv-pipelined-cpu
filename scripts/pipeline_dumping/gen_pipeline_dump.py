@@ -5,6 +5,11 @@ import yaml
 import os
 from jinja2 import Environment, FileSystemLoader
 import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rtl_sources import RtlSources
 
 ###################################################
 #                General Functions                #
@@ -80,8 +85,9 @@ def parse_stage_structs(module_path, stage_name):
     return struct_fields
 
 def parse_all_stages(rtl_dir, stage_metadata):
+    sources = RtlSources(rtl_dir)
     for stage in stage_metadata.keys():
-        module_path = f"{rtl_dir}/{stage_metadata[stage].get('module', '')}"
+        module_path = sources.require(stage_metadata[stage].get('module', ''))
 
         struct_fields = parse_stage_structs(module_path, stage)
 
@@ -186,7 +192,7 @@ def main():
     stage_metadata = load_yaml("./stage_metadata.yml")
     stage_metadata = parse_all_stages(rtl_dir, stage_metadata)
 
-    hazard_unit_info = parse_hazard_unit(f"{rtl_dir}/hazard_unit.sv")
+    hazard_unit_info = parse_hazard_unit(RtlSources(rtl_dir).require("hazard_unit.sv"))
 
     # Generate outputs
     indent_levels = {"stage": "  ",

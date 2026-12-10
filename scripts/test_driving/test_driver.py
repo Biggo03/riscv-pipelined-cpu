@@ -5,9 +5,12 @@ import yaml
 import subprocess
 import os
 import logging
-import re
+import sys
 from pathlib import Path
 from ordered_set import OrderedSet
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from rtl_sources import dependency_paths
 
 def parse_args():
     parser = argparse.ArgumentParser(
@@ -169,36 +172,6 @@ def select_active_tests(regressions, tests, test_catalog):
 
     return active_test_info
 
-def get_module_paths(rtl_dir, module_path, module_paths=None):
-    """
-    Parses file for the instantiaion of modules.
-    Requires module instance names to start with "u_"
-
-    Args:
-        rtl_dir: Location of all RTL files
-        module_path: Path to the module currently being parsed
-        module_paths: running list of paths to included modules
-    """
-    if module_paths is None:
-        module_paths = []
-
-    module_pattern = re.compile(r"u_[^\s]+\s\(")
-
-    with open(module_path, "r") as f:
-        for line in f:
-            if (re.search(module_pattern, line)):
-                module = line.split()[0]
-                sub_module_path = rtl_dir.joinpath(f"{module}.sv")
-
-                if sub_module_path.exists():
-                    module_paths.append(sub_module_path.resolve())
-                    get_module_paths(rtl_dir, sub_module_path, module_paths)
-
-    #Remove duplicates while preserving order
-    module_paths = list(dict.fromkeys(module_paths))
-
-    return module_paths
-
 def setup_paths(test_name, tb_file, top_out_dir):
 
     dir_paths = {}
@@ -295,7 +268,7 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
     ]
 
     # --- File list ---
-    module_paths = get_module_paths(dir_paths["rtl_dir"], dir_paths["tb_path"])
+    module_paths = dependency_paths(dir_paths["rtl_dir"], dir_paths["tb_path"])
     if ("system" in test_info["tags"]):
         filelist = dir_paths["filelist_dir"] / "top.f"
     else:

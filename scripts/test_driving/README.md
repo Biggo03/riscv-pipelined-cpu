@@ -42,3 +42,9 @@ Defines individual tests, each specifying:
 
 **Note:** The most important tag is **`system`**, which indicates that the test uses a full program image.
 For such tests, input files are located under `test_inputs`.
+
+# RTL Discovery
+
+The driver discovers `.sv` dependencies recursively under `rtl/` and generates
+filelists without duplicate entries. Module names must match unique filenames,
+and instance names must begin with `u_`.

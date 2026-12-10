@@ -21,6 +21,7 @@ The RTL and testbench are the source of truth for detailed implementation behavi
 ## Repository Structure
 
 - **rtl/** – Synthesizable SystemVerilog processor RTL
+- **rtl/memory/** – Memory subsystem RTL and instruction-cache components
 - **tb/** – Module and full-system verification
 - **common/** – Shared RTL and testbench include files
 - **scripts/** – Regression, code-generation, and debug tooling
@@ -39,4 +40,5 @@ Useful references:
 - [Supported instructions](docs/core_docs/supported_instructions.md)
 - [Program build flow](test_inputs/compiled_programs/README.md)
 - [Compile-time macros](docs/macro_overview.md)
+- [Planned memory transaction interface](docs/memory_docs/memory_interface.md)
 - [Project roadmap](docs/roadmap.md)

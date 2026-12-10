@@ -4,7 +4,7 @@ This repository already has a recognizable RTL style. When editing files under `
 
 ## Scope
 
-- This guidance is primarily for `rtl/*.sv`.
+- This guidance applies to SystemVerilog files under `rtl/`, including subdirectories such as `rtl/memory/`.
 - A few older modules still use legacy naming or older Verilog constructs. Do not do broad cleanup renames unless the task explicitly asks for it.
 - For new RTL, prefer the dominant modern style documented here.
 
@@ -218,9 +218,9 @@ Example:
 
 These files show older or less consistent style and should be treated carefully:
 
-- `rtl/instr_mem.sv`
+- `rtl/memory/instr_mem.sv`
 - `rtl/local_predictor.sv`
-- `rtl/data_mem.sv`
+- `rtl/memory/data_mem.sv`
 - `rtl/write_decoder.sv`
 - `rtl/flop.sv`
 
@@ -229,3 +229,19 @@ When editing them:
 - Preserve public interfaces unless the task requires a coordinated rename.
 - Prefer localized cleanup over style-only churn.
 - If adding new logic, follow the dominant repo style around the new code.
+
+## README Style
+
+READMEs describe the current state and usage of the repository.
+
+- Use objective, present-tense language supported by the code.
+- Do not narrate changes or reference development history: avoid “now,”
+  “previously,” “after this change,” “the move,” and similar phrasing.
+- Do not include speculative behavior or future plans.
+- Document what users need to understand or run the component. Omit internal
+  implementation details unless they affect usage.
+- Keep updates proportional to their effect on usage. An internal refactor
+  may require no README change.
+- Put migration notes, change explanations, and validation results in commit
+  messages or development logs.
+- Preserve existing structure and wording unless they are inaccurate.

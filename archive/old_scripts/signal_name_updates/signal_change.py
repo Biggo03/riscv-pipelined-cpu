@@ -3,6 +3,7 @@
 import csv
 import re
 import os
+from pathlib import Path
 
 def load_rename_map(csv_path):
     """
@@ -76,21 +77,25 @@ def parse_directory(rtl_path, tb_path, csv_path):
 
     signal_map = load_rename_map(csv_path)
     files = {}
-    for file in (os.listdir(rtl_path)):
-        if (".sv" in file and not file.startswith(".")):
-            files[file] = os.path.abspath(os.path.join(rtl_path, file))
-
-    for file in (os.listdir(tb_path)):
-        if (".sv" in file and not file.startswith(".")):
-            files[file] = os.path.abspath(os.path.join(tb_path, file))
+    for root, is_testbench in ((rtl_path, False), (tb_path, True)):
+        root = Path(root).resolve()
+        for path in sorted(root.rglob("*.sv")):
+            relative = path.relative_to(root)
+            if any(part.startswith(".") for part in relative.parts):
+                continue
+            if path.name in files:
+                raise ValueError(f"Ambiguous module filename {path.name}")
+            files[path.name] = (str(path), relative, is_testbench)
 
     module_rename_maps = {}
 
     
-    for module, file_path in files.items():
+    for module, (file_path, relative, is_testbench) in files.items():
             module = module.removesuffix(".sv")
             module_rename_maps[module] = {}
             module_rename_maps[module]["path"] = file_path
+            module_rename_maps[module]["relative_path"] = relative
+            module_rename_maps[module]["is_testbench"] = is_testbench
             module_rename_maps[module]["rename_map"] = parse_module(file_path, signal_map) 
             
     return module_rename_maps
@@ -106,13 +111,15 @@ def rename_apply(module_rename_maps, rtl_out_path="./rtl_test", tb_out_path="./t
         with open(module_path, "r") as f:
             text = f.readlines()
 
-        if ("tb" in module):
+        if module_rename_maps[module].get("is_testbench", "tb" in module):
             out_path = tb_out_path
         else:
             out_path = rtl_out_path
 
-        os.makedirs(out_path, exist_ok=True)
-        with open(f"{out_path}/{module}.sv", "w") as f:
+        relative = module_rename_maps[module].get("relative_path", f"{module}.sv")
+        output_file = Path(out_path) / relative
+        output_file.parent.mkdir(parents=True, exist_ok=True)
+        with open(output_file, "w") as f:
             for line in text:
                 if (not internal_parse):
                     internal_module = module_start(line, modules)

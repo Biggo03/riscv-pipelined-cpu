@@ -21,6 +21,9 @@ python gen_pipeline_dump.py [-h] [--rtl_dir RTL_DIR] [-o OUTPUT_DIR]
 
 Enable dumping in simulation via your testbench flag (e.g., `PIPELINE_DUMP`).
 
+Stage `module` entries in `stage_metadata.yml` may be unique filenames anywhere
+under `--rtl_dir`, or paths relative to that directory.
+
 ---
 
 ## 2. Dump Post-Processing
