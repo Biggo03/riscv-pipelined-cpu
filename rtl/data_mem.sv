@@ -34,7 +34,7 @@ module data_mem #(
 
     assign addr = {4'h0, A[27:0]};
 
-    (* ram_style = "block" *) logic [31:0] RAM[8195:0];
+    (* ram_style = "block" *) logic [31:0] RAM[4095:0];
 
     initial begin
         $readmemh(`DATA_HEX_FILE, RAM);

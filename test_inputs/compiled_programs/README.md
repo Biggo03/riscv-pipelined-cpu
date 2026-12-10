@@ -6,8 +6,8 @@ ABI: ilp32
 Toolchain: $(CROSS_COMPILE){gcc,objcopy,objdump,nm}
 
 ## Memory Layout
-IMEM 0x00000000, 32 KiB
-DMEM 0x20000000, 32 KiB
+IMEM 0x00000000, 16 KiB (through 0x00003FFF)
+DMEM 0x20000000, 16 KiB (through 0x20003FFF)
 
 .text/.init      -> IMEM / .text.hex
 .rodata/.data/

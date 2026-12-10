@@ -32,8 +32,8 @@ module instr_mem (
     output logic        ic_repl_permit_o
 );
 
-    //Initialize a RAM array (32-bit words, store 64 words)
-    (* ram_style = "block" *) logic [31:0] RAM [8195:0];
+    // 16 KiB instruction memory: 4096 32-bit words.
+    (* ram_style = "block" *) logic [31:0] RAM [4095:0];
 
     //Initialize instruction memory with given file
     initial begin

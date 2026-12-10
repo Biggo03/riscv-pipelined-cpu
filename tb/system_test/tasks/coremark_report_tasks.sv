@@ -10,9 +10,10 @@ initial begin : coremark_report_setup
         $fatal(1, "Could not read CoreMark report address");
     $fclose(addr_handle);
 
-    // The complete 32-byte report must fit in the linker's 32 KiB DMEM region.
+    // The complete 32-byte report must fit in DMEM.
     if ($isunknown(coremark_report_addr) || coremark_report_addr[1:0] != 0 ||
-        coremark_report_addr < 32'h20000000 || coremark_report_addr > 32'h20007FE0)
+        coremark_report_addr < 32'h20000000 ||
+        coremark_report_addr > 32'h20000000 + $size(u_riscv_top.u_data_mem.RAM) * 4 - 32)
         $fatal(1, "Invalid CoreMark report address: %h", coremark_report_addr);
 end
 
