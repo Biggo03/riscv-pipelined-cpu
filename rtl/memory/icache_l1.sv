@@ -41,9 +41,9 @@ module icache_l1 #(
 );
 
     // ----- Parameters -----
-    localparam b            = $clog2(B);
-    localparam s            = $clog2(S);
-    localparam num_tag_bits = 32 - s - b;
+    localparam int b            = $clog2(B);
+    localparam int s            = $clog2(S);
+    localparam int num_tag_bits = 32 - s - b;
 
     // ----- Address fields -----
     logic [b-1:0]            block;
