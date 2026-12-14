@@ -2,122 +2,158 @@
 //==============================================================//
 //  Module:       icache_l1
 //  File:         icache_l1.sv
-//  Description:  Paramaterized L1 instruction cache, uses a multi-cycle LRU replacement policy
+//  Description:  L1 instruction cache with LRU replacement and
+//                a read-only ready/valid memory interface
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
 //
-//  Parameters:   Sets expect replacement data takes at least 1 cycle to reach it
-//                Must be at least 2-way associative
+//  Parameters:   S           - number of sets
+//                E           - ways per set
+//                B           - bytes per line
+//                REP_DATA_W  - refill data width in bits
+//                BURST_LEN_W - request length field width in bits
 //
-//  Notes:        N/A
+//  Notes:        The controller selects the refill set. Response
+//                data goes directly to the cache sets.
 //==============================================================//
 
 module icache_l1 #(
     parameter int S = 32,
     parameter int E = 4,
-    parameter int B = 64
+    parameter int B = 64,
+    parameter int REP_DATA_W = 64,
+    parameter int BURST_LEN_W = 4
 ) (
     // Clock & reset_i
-    input  logic        clk_i,
-    input  logic        reset_i,
+    input  logic                   clk_i,
+    input  logic                   reset_i,
 
-    // Control inputs
-    input  logic        l2_repl_ready_i,
-    input  logic        branch_cache_miss_i,
-    input  logic [1:0]  branch_op_ex_i,
+    // Fetch interface
+    input  logic [31:0]            pc_if_i,
+    input  logic                   branch_cache_miss_i,
+    input  logic [1:0]             branch_op_ex_i,
+    output logic [31:0]            instr_if_o,
+    output logic                   instr_hit_if_o,
 
-    // Address & data inputs
-    input  logic [31:0] pc_if_i,
-    input  logic [63:0] rep_word_i,
+    // Request interface
+    output logic                   req_valid_o,
+    input  logic                   req_ready_i,
+    output logic [31:0]            req_addr_o,
+    output logic [BURST_LEN_W-1:0] req_len_o,
 
-    // data outputs
-    output logic [31:0] instr_if_o,
-
-    // Status outputs
-    output logic        instr_hit_if_o,
-    output logic        ic_repl_permit_o
+    // Response interface
+    input  logic                   resp_valid_i,
+    output logic                   resp_ready_o,
+    input  logic [REP_DATA_W-1:0]  resp_rdata_i,
+    input  logic                   resp_last_i,
+    input  logic                   resp_error_i
 );
 
-    // ----- Parameters -----
-    localparam int b            = $clog2(B);
-    localparam int s            = $clog2(S);
+    localparam int b = $clog2(B);
+    localparam int s = $clog2(S);
     localparam int num_tag_bits = 32 - s - b;
+    localparam int beat_index_bits = $clog2(B / (REP_DATA_W / 8));
 
-    // ----- Address fields -----
+    // ----- Live lookup -----
     logic [b-1:0]            block;
-    logic [s-1:0]            set;
-    logic [num_tag_bits-1:0] tag;
+    logic [s-1:0]            lookup_set;
+    logic [num_tag_bits-1:0] lookup_tag;
+    logic [S-1:0]            lookup_array;
+    logic [S-1:0]            miss_array;
+    logic [31:0]             data_array [S-1:0];
 
-    // ----- set information -----
-    logic [S-1:0]  active_array;
-    logic [S-1:0]  miss_array;
-    logic [31:0]   data_array [S-1:0];
+    // ----- Refill controls -----
+    logic [S-1:0]                replacement_array;
+    logic                        refill_start;
+    logic [num_tag_bits-1:0]     refill_tag;
+    logic [beat_index_bits-1:0]  refill_beat;
+    logic                        refill_we;
+    logic                        refill_complete;
 
-    // ----- Replacement control -----
-    logic ic_repl_grant;
+    assign block      = pc_if_i[b-1:0];
+    assign lookup_tag = pc_if_i[31:s+b];
+    assign instr_if_o = data_array[lookup_set];
 
-    assign block = pc_if_i[b-1:0];
-    assign set = pc_if_i[s+b-1:b];
-    assign tag = pc_if_i[31:s+b];
-
-    assign ic_repl_grant = ic_repl_permit_o & l2_repl_ready_i;
-
-    //Generate Sets
     genvar i;
     generate
-        for (i = 0; i < S; i = i + 1) begin
-            instr_cache_set_multi #( // u_instr_cache_set_multi (
+        for (i = 0; i < S; i = i + 1) begin : g_sets
+            instr_cache_set_multi #(
                 .B                              (B),
+                .E                              (E),
                 .num_tag_bits                   (num_tag_bits),
-                .E                              (E)
+                .REP_DATA_W                     (REP_DATA_W),
+                .READ_DATA_W                    (32)
             ) u_instr_cache_set_multi (
                 // Clock & reset_i
                 .clk_i                          (clk_i),
                 .reset_i                        (reset_i),
 
                 // Control inputs
-                .active_set_i                   (active_array[i]),
-                .ic_repl_grant_i                (ic_repl_grant),
+                .lookup_active_i                (lookup_array[i]),
+                .replacement_active_i           (replacement_array[i]),
 
-                // Address inputs
+                // Address & data inputs
                 .block_i                        (block),
-                .tag_i                          (tag),
+                .tag_i                          (lookup_tag),
+                .rep_word_i                     (resp_rdata_i),
 
-                // Replacement data input
-                .rep_word_i                     (rep_word_i),
-
-                // data outputs
+                // Data and status outputs
                 .data_o                         (data_array[i]),
+                .cache_set_miss_o               (miss_array[i]),
 
-                // Status output
-                .cache_set_miss_o               (miss_array[i])
+                // Refill interface
+                .refill_start_i                 (refill_start),
+                .refill_tag_i                   (refill_tag),
+                .refill_beat_i                  (refill_beat),
+                .refill_we_i                    (refill_we),
+                .refill_complete_i              (refill_complete)
             );
         end
     endgenerate
 
-    //Cache Controller
-    instr_cache_ctlr #( // u_instr_cache_ctlr ()
-        .S                              (S)
+    instr_cache_ctlr #(
+        .S                              (S),
+        .B                              (B),
+        .num_tag_bits                   (num_tag_bits),
+        .REP_DATA_W                     (REP_DATA_W),
+        .BURST_LEN_W                    (BURST_LEN_W)
     ) u_instr_cache_ctlr (
         // Clock & reset_i
         .clk_i                          (clk_i),
         .reset_i                        (reset_i),
 
         // Control inputs
-        .set_i                          (set),
+        .pc_if_i                        (pc_if_i),
         .miss_array_i                   (miss_array),
-        .branch_cache_miss_i             (branch_cache_miss_i),
-        .branch_op_ex_i                  (branch_op_ex_i),
+        .branch_cache_miss_i            (branch_cache_miss_i),
+        .branch_op_ex_i                 (branch_op_ex_i),
 
         // Control outputs
-        .active_array_o                 (active_array),
+        .lookup_set_o                   (lookup_set),
+        .lookup_array_o                 (lookup_array),
+        .replacement_array_o            (replacement_array),
         .instr_hit_if_o                  (instr_hit_if_o),
-        .ic_repl_permit_o               (ic_repl_permit_o)
+        .ic_repl_permit_o               (),
+
+        // Request interface
+        .req_valid_o                    (req_valid_o),
+        .req_ready_i                    (req_ready_i),
+        .req_addr_o                     (req_addr_o),
+        .req_len_o                      (req_len_o),
+
+        // Response interface
+        .resp_valid_i                   (resp_valid_i),
+        .resp_ready_o                   (resp_ready_o),
+        .resp_last_i                    (resp_last_i),
+        .resp_error_i                   (resp_error_i),
+
+        // Refill interface
+        .refill_start_o                 (refill_start),
+        .refill_tag_o                   (refill_tag),
+        .refill_beat_o                  (refill_beat),
+        .refill_we_o                    (refill_we),
+        .refill_complete_o              (refill_complete)
     );
-
-    //Assign output
-    assign instr_if_o = data_array[set];
-
 endmodule

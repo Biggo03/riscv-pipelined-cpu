@@ -2,15 +2,23 @@
 //==============================================================//
 //  Module:       instr_cache_ctlr
 //  File:         instr_cache_ctlr.sv
-//  Description:  Controls operations of the l1_icache
+//  Description:  Decodes the fetch set and sequences ready/valid
+//                cache line refills
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
 //
-//  Parameters:   S - Number of sets
+//  Parameters:   S            - number of sets
+//                B            - bytes per line
+//                num_tag_bits - cache tag width in bits
+//                REP_DATA_W   - refill data width in bits
+//                BURST_LEN_W  - request length field width in bits
+//                ADDR_W       - byte address width in bits
 //
-//  Notes:        N/A
+//  Notes:        One refill can be outstanding. The saved request
+//                address selects the refill set and tag.
+//                Response error handling is unsupported.
 //==============================================================//
 `include "control_macros.sv"
 
@@ -27,13 +35,13 @@ module instr_cache_ctlr #(
     input  logic                                reset_i,
 
     // Control inputs
-    input  logic [$clog2(S)-1:0]                lookup_set_i,
     input  logic [ADDR_W-1:0]                   pc_if_i,
     input  logic [S-1:0]                        miss_array_i,
     input  logic                                branch_cache_miss_i,
     input  logic [1:0]                          branch_op_ex_i,
 
     // Control outputs
+    output logic [$clog2(S)-1:0]                lookup_set_o,
     output logic [S-1:0]                        lookup_array_o,
     output logic [S-1:0]                        replacement_array_o,
     output logic                                instr_hit_if_o,
@@ -54,7 +62,6 @@ module instr_cache_ctlr #(
     // Refill Interface
     output logic                                refill_start_o,
     output logic [num_tag_bits-1:0]             refill_tag_o,
-    output logic [$clog2(S)-1:0]                refill_set_o,
     output logic [$clog2(B/(REP_DATA_W/8))-1:0] refill_beat_o,
     output logic                                refill_we_o,
     output logic                                refill_complete_o
@@ -65,16 +72,22 @@ module instr_cache_ctlr #(
 
     localparam int bytes_per_beat = REP_DATA_W/8;
     localparam int beats_per_line = B/bytes_per_beat;
+    localparam int beat_index_bits = $clog2(beats_per_line);
 
-    // Decode input sets
-    assign lookup_array_o      = (rep_present_st == MONITOR) ? 1'b1 << lookup_set_i : 0;
-    assign replacement_array_o = (rep_present_st != MONITOR) ? 1'b1 << refill_set_o : 0;
-    assign instr_hit_if_o      = (rep_present_st == MONITOR) ? ~miss_array_i[lookup_set_i] : 1'b0;
+    // ----- state machine state type -----
+    typedef enum logic [1:0] {
+    MONITOR = 2'b00,
+    REQUEST = 2'b01,
+    REFILL  = 2'b10
+    } replacement_state_t;
 
-    // Recovery blocks replacement even after the branch delay has completed.
-    assign ic_repl_permit_o = reset_i ? 1'b0 : ((branch_op_ex_i == `NON_BRANCH) |
-                                                (dly_present_st == DELAY_COMPLETE))
-                                                & ~branch_cache_miss_i;
+    replacement_state_t rep_present_st;
+    replacement_state_t rep_nxt_st;
+
+    logic [beat_index_bits-1:0] refill_beat_nxt;
+
+    logic [ADDR_W-1:0]      req_addr_nxt;
+    logic [s-1:0]           refill_set;
 
     // ----- Delay FSM states -----
     typedef enum logic [0:0] {
@@ -103,30 +116,28 @@ module instr_cache_ctlr #(
         endcase
     end
 
-    // ----- state machine state type -----
-    typedef enum logic [1:0] {
-        MONITOR = 2'b00,
-        REQUEST = 2'b01,
-        REFILL  = 2'b10
-    } replacement_state_t;
 
-    replacement_state_t rep_present_st;
-    replacement_state_t rep_nxt_st;
+    // Decode input sets
+    assign lookup_set_o        = pc_if_i[s+b-1:b];
+    assign refill_set          = req_addr_o[s+b-1:b];
+    assign lookup_array_o      = (rep_present_st == MONITOR) ? 1'b1 << lookup_set_o : 0;
+    assign replacement_array_o = (rep_present_st != MONITOR) ? 1'b1 << refill_set : 0;
+    assign instr_hit_if_o      = (rep_present_st == MONITOR) ? ~miss_array_i[lookup_set_o] : 1'b0;
 
-    logic [BURST_LEN_W-1:0] rep_cntr_nxt;
-    logic [BURST_LEN_W-1:0] rep_cntr_r;
-
-    logic [ADDR_W-1:0]      req_addr_nxt;
+    // Recovery blocks replacement even after the branch delay has completed.
+    assign ic_repl_permit_o = reset_i ? 1'b0 : ((branch_op_ex_i == `NON_BRANCH) |
+                                                (dly_present_st == DELAY_COMPLETE))
+                                                & ~branch_cache_miss_i;
 
     always_ff @(posedge clk_i) begin : rep_fsm_seq
         if (reset_i) begin
             rep_present_st <= MONITOR;
-            rep_cntr_r     <= 0;
+            refill_beat_o  <= '0;
 
             req_addr_o     <= 0;
         end else begin
             rep_present_st <= rep_nxt_st;
-            rep_cntr_r     <= rep_cntr_nxt;
+            refill_beat_o  <= refill_beat_nxt;
 
             req_addr_o     <= req_addr_nxt;
         end
@@ -144,11 +155,9 @@ module instr_cache_ctlr #(
         refill_complete_o = 1'b0;
 
         refill_tag_o  = req_addr_o[ADDR_W-1:s+b];
-        refill_set_o  = req_addr_o[s+b-1:b];
-        refill_beat_o = rep_cntr_r;
 
-        rep_nxt_st   = rep_present_st;
-        rep_cntr_nxt = rep_cntr_r;
+        rep_nxt_st      = rep_present_st;
+        refill_beat_nxt = refill_beat_o;
 
         case (rep_present_st)
             MONITOR: begin
@@ -165,8 +174,8 @@ module instr_cache_ctlr #(
                 if (req_valid_o && req_ready_i) begin
                     refill_start_o  = 1'b1;
 
-                    rep_cntr_nxt = 'd0;
-                    rep_nxt_st   = REFILL;
+                    refill_beat_nxt = '0;
+                    rep_nxt_st      = REFILL;
                 end
             end
 
@@ -176,13 +185,13 @@ module instr_cache_ctlr #(
                 if (resp_valid_i && resp_ready_o) begin
                     refill_we_o  = 1'b1;
 
-                    if (rep_cntr_r == req_len_o && resp_last_i) begin
-                        rep_cntr_nxt = 0;
+                    if (refill_beat_o == req_len_o && resp_last_i) begin
+                        refill_beat_nxt = '0;
                         refill_complete_o = 1'b1;
 
                         rep_nxt_st = MONITOR;
                     end else begin
-                        rep_cntr_nxt = rep_cntr_r + 1;
+                        refill_beat_nxt = refill_beat_o + 1'b1;
                     end
                 end
             end

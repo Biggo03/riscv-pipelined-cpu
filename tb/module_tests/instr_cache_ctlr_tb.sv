@@ -1,5 +1,7 @@
 `timescale 1ns / 1ps
 `include "misc_tasks.sv"
+`include "tb_macros.sv"
+`include "control_macros.sv"
 
 //==============================================================//
 //  Module:       instr_cache_ctlr_tb
@@ -17,128 +19,157 @@
 //
 //  Parameters:   None.
 //
-//  Notes:        Checks the DUT FSM state through the internal present_state signal.
+//  Notes:        Checks refill sequencing through the controller ports.
 //==============================================================//
-module instr_cache_ctlr_tb();
+module instr_cache_ctlr_tb;
+    localparam int S = 64;
+    localparam int SET_WIDTH = $clog2(S);
+    localparam int TAG_WIDTH = 32 - SET_WIDTH - 6;
+    localparam logic [31:0] MISS_PC = 32'h12345FE4;
+    localparam logic [31:0] LINE_ADDR = 32'h12345FC0;
+    localparam logic [SET_WIDTH-1:0] REFILL_SET = LINE_ADDR[6 +: SET_WIDTH];
 
-    logic [5:0]  set;
-    logic [63:0] miss_array;
-    logic [63:0] active_array;
-    logic        instr_hit_f;
+    logic clk = 0;
+    logic reset = 1;
+    logic [31:0] pc_if = 0;
+    logic [SET_WIDTH-1:0] lookup_set;
+    logic [S-1:0] miss_array = 0;
+    logic [S-1:0] lookup_array, replacement_array;
+    logic branch_cache_miss = 0;
+    logic [1:0] branch_op_ex = `NON_BRANCH;
+    logic instr_hit_if, ic_repl_permit;
+    logic req_valid, req_ready = 0;
+    logic [31:0] req_addr;
+    logic [3:0] req_len;
+    logic resp_valid = 0, resp_last = 0, resp_ready;
+    logic refill_start, refill_we, refill_complete;
+    logic [TAG_WIDTH-1:0] refill_tag;
+    logic [2:0] refill_beat;
+    int error_cnt = 0;
 
-    logic        clk;
-    logic        reset;
-    logic        branch_cache_miss;
-    logic [1:0]  branch_op_e;
-    logic        ic_repl_permit;
-
-    instr_cache_ctlr u_DUT (
-        .clk_i                          (clk),
-        .reset_i                        (reset),
-        .set_i                          (set),
-        .miss_array_i                   (miss_array),
-        .branch_cache_miss_i            (branch_cache_miss),
-        .branch_op_ex_i                 (branch_op_e),
-        .active_array_o                 (active_array),
-        .instr_hit_if_o                 (instr_hit_f),
-        .ic_repl_permit_o               (ic_repl_permit)
+    instr_cache_ctlr #(
+        .S                     (S),
+        .num_tag_bits          (TAG_WIDTH)
+    ) u_DUT (
+        .clk_i                 (clk),
+        .reset_i               (reset),
+        .lookup_set_o          (lookup_set),
+        .pc_if_i               (pc_if),
+        .miss_array_i          (miss_array),
+        .branch_cache_miss_i   (branch_cache_miss),
+        .branch_op_ex_i        (branch_op_ex),
+        .lookup_array_o        (lookup_array),
+        .replacement_array_o   (replacement_array),
+        .instr_hit_if_o        (instr_hit_if),
+        .ic_repl_permit_o      (ic_repl_permit),
+        .req_valid_o           (req_valid),
+        .req_ready_i           (req_ready),
+        .req_addr_o            (req_addr),
+        .req_len_o             (req_len),
+        .resp_valid_i          (resp_valid),
+        .resp_ready_o          (resp_ready),
+        .resp_last_i           (resp_last),
+        .resp_error_i          (1'b0),
+        .refill_start_o        (refill_start),
+        .refill_tag_o          (refill_tag),
+        .refill_beat_o         (refill_beat),
+        .refill_we_o           (refill_we),
+        .refill_complete_o    (refill_complete)
     );
 
     always #5 clk = ~clk;
 
-    task tick();
-        @(posedge clk);
-        #1;
+    task automatic check_refill_destination;
+        `CHECK(refill_tag === LINE_ADDR[31 -: TAG_WIDTH] &&
+               replacement_array === (S'(1) << REFILL_SET),
+               "Refill destination changed")
     endtask
 
     initial begin
         dump_setup;
-        clk = 0;
-        reset = 1;
-        branch_cache_miss = 0;
-        branch_op_e = `NON_BRANCH;
-        set = 0;
+        @(negedge clk);
         miss_array = 64'h0123456789ABCDEF;
 
-        // Check every set, including the most significant active-array bit.
-        for (int i = 0; i < 64; i++) begin
-            set = i;
+        // Check lookup of every set, including the highest bit.
+        for (int i = 0; i < S; i++) begin
+            pc_if = i << 6;
             #1;
-            assert(active_array === (64'b1 << i)) else $fatal(1, "Incorrect active array");
-            assert(instr_hit_f === ~miss_array[i]) else $fatal(1, "Incorrect cache hit value");
-            assert(!ic_repl_permit) else $fatal(1, "Replacement allowed during reset");
+            `CHECK(lookup_set === SET_WIDTH'(i) && lookup_array === (S'(1) << i) &&
+                   instr_hit_if === ~miss_array[i] && !ic_repl_permit && !req_valid,
+                   "Incorrect lookup or reset behavior for set %0d", i)
         end
-        tick();
+
         @(negedge clk);
         reset = 0;
+        pc_if = MISS_PC;
         miss_array = 0;
         #1;
-        assert(ic_repl_permit && u_DUT.present_state == 0)
-            else $fatal(1, "Non-branch hit must permit replacement");
+        `CHECK(instr_hit_if && ic_repl_permit && !req_valid, "Non-branch hit should remain in lookup")
 
-        miss_array = '1;
-        tick();
-        assert(ic_repl_permit && u_DUT.present_state == 0)
-            else $fatal(1, "Non-branch miss must not introduce a delay");
-
-        // Hits no longer grant permission; they also must not start the delay.
+        branch_op_ex = `BRANCH;
         @(negedge clk);
-        miss_array = 0;
-        branch_op_e = `BRANCH;
+        `CHECK(instr_hit_if && !ic_repl_permit && !req_valid, "Branch hit should remain in lookup")
+
+        // The branch delay and recovery pulse both defer the initial request.
+        miss_array[REFILL_SET] = 1;
+        #1;
+        `CHECK(!ic_repl_permit && !req_valid, "Branch miss must initially delay replacement")
+        @(negedge clk);
+        `CHECK(ic_repl_permit && !req_valid, "Branch delay did not finish")
+        branch_cache_miss = 1;
+        #1;
+        `CHECK(!ic_repl_permit, "Recovery must block replacement")
+        @(negedge clk);
+        `CHECK(!req_valid, "Request started during recovery")
+
+        branch_cache_miss = 0;
+        #1;
+        `CHECK(!ic_repl_permit, "Recovery must rearm the delay")
+        @(negedge clk);
+        `CHECK(ic_repl_permit && !req_valid, "Request must wait for the rearmed delay")
+        @(negedge clk);
+
+        // Hold the request across backpressure, even if the fetch PC changes.
         repeat (3) begin
-            tick();
-            assert(!ic_repl_permit && u_DUT.present_state == 0)
-                else $fatal(1, "Branch hit must remain ready without permission");
+            `CHECK(req_valid && req_addr === LINE_ADDR && req_len === 4'd7 &&
+                   !refill_start && !resp_ready && lookup_array === '0,
+                   "Request changed or advanced while blocked")
+            check_refill_destination();
+            pc_if = 32'h20;
+            @(negedge clk);
         end
-
-        // One blocked cycle, then continuous permission with the branch held.
-        @(negedge clk);
-        miss_array = '1;
+        req_ready = 1;
         #1;
-        assert(!ic_repl_permit && u_DUT.present_state == 0)
-            else $fatal(1, "Branch miss must initially delay replacement");
-        tick();
-        repeat (10) begin
-            assert(ic_repl_permit && u_DUT.present_state == 1)
-                else $fatal(1, "Completed delay must continuously permit replacement");
-            tick();
-        end
-
-        // The redirect pulse overrides completed delay and rearms the FSM.
+        `CHECK(req_valid && refill_start, "Missing refill start")
         @(negedge clk);
+        req_ready = 0;
         branch_cache_miss = 1;
         #1;
-        assert(!ic_repl_permit) else $fatal(1, "Recovery pulse must block replacement");
-        tick();
-        assert(u_DUT.present_state == 0) else $fatal(1, "Recovery must rearm delay");
-        @(negedge clk);
-        branch_cache_miss = 0;
-        #1;
-        assert(!ic_repl_permit) else $fatal(1, "New address must receive its branch delay");
-        tick();
-        assert(ic_repl_permit && u_DUT.present_state == 1)
-            else $fatal(1, "Replacement must resume after the new delay");
+        `CHECK(!req_valid && resp_ready && !ic_repl_permit,
+               "Redirect interrupted the accepted request")
 
-        // A hit rearms a completed delay without relying on recovery.
-        @(negedge clk);
-        miss_array = 0;
-        tick();
-        assert(u_DUT.present_state == 0 && !ic_repl_permit)
-            else $fatal(1, "Hit must rearm delay");
+        for (int beat = 0; beat < 8; beat++) begin
+            `CHECK(!refill_we && !refill_complete && refill_beat === 3'(beat),
+                   "Refill progressed during a response gap")
+            @(negedge clk);
+            resp_valid = 1;
+            resp_last = (beat == 7);
+            #1;
+            check_refill_destination();
+            `CHECK(resp_ready && refill_we && refill_beat === 3'(beat) &&
+                   refill_complete === resp_last,
+                   "Incorrect refill controls for beat %0d", beat)
+            @(negedge clk);
+            resp_valid = 0;
+            resp_last = 0;
+            #1;
+        end
 
-        // A pulse on a hit must not start the delay from READY_TO_DELAY.
-        @(negedge clk);
-        branch_cache_miss = 1;
-        tick();
-        assert(u_DUT.present_state == 0 && !ic_repl_permit)
-            else $fatal(1, "Pulse on a hit must remain ready");
-        @(negedge clk);
-        branch_cache_miss = 0;
-        branch_op_e = `NON_BRANCH;
-        #1;
-        assert(ic_repl_permit) else $fatal(1, "Permission did not resume after pulse");
-
-        $display("TEST PASSED");
+        `CHECK(!resp_ready && replacement_array === '0 &&
+               lookup_array === (S'(1) << lookup_set) && instr_hit_if,
+               "Final beat did not restore lookup at the redirected PC")
+        if (error_cnt == 0) $display("TEST PASSED");
+        else                $display("TEST FAILED (%0d errors)", error_cnt);
         $finish;
     end
 endmodule

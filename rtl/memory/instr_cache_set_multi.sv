@@ -2,18 +2,21 @@
 //==============================================================//
 //  Module:       instr_cache_set_multi
 //  File:         instr_cache_set_multi.sv
-//  Description:  A parameterized cache set module, implementing a LRU replacement policy
-//                Takes multiple cycles to complete replacement
+//  Description:  Stores instruction cache lines and tags for one
+//                set and selects the refill victim using LRU
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
 //
-//  Parameters:   B: Size of block in bytes
-//                num_tag_bits: Number of tag bits
-//                E: Associativity
+//  Parameters:   B            - bytes per line
+//                E            - ways per set
+//                num_tag_bits - cache tag width in bits
+//                REP_DATA_W   - refill data width in bits
+//                READ_DATA_W  - lookup data width in bits
 //
-//  Notes:        This module assumes the L2 cache can't provide data in the same cycle as a miss
+//  Notes:        Refill start selects and invalidates the victim.
+//                The final write commits the tag and marks it valid.
 //==============================================================//
 
 module instr_cache_set_multi #(
