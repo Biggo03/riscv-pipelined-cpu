@@ -18,192 +18,170 @@
 
 module instr_cache_set_multi #(
     parameter int B             = 64,
-    parameter int num_tag_bits  = 20,
-    parameter int E             = 4
+    parameter int E             = 4,
+    parameter int num_tag_bits  = 21,
+    parameter int REP_DATA_W    = 64,
+    parameter int READ_DATA_W   = 32
 ) (
     // Clock & reset_i
-    input  logic                    clk_i,
-    input  logic                    reset_i,
+    input  logic                               clk_i,
+    input  logic                               reset_i,
 
     // Control inputs
-    input  logic                    active_set_i,
-    input  logic                    ic_repl_grant_i,
+    input logic                                lookup_active_i,
+    input logic                                replacement_active_i,
 
     // Address & data inputs
-    input  logic [$clog2(B)-1:0]    block_i,
-    input  logic [num_tag_bits-1:0] tag_i,
-    input  logic [63:0]             rep_word_i,
+    input  logic [$clog2(B)-1:0]               block_i,
+    input  logic [num_tag_bits-1:0]            tag_i,
+    input  logic [REP_DATA_W-1:0]              rep_word_i,
 
     // data outputs
-    output logic [31:0]             data_o,
-    output logic                    cache_set_miss_o
+    output logic [READ_DATA_W-1:0]             data_o,
+    output logic                               cache_set_miss_o,
+
+    // Refill Interface
+    input logic                                refill_start_i,
+    input logic [num_tag_bits-1:0]             refill_tag_i,
+    input logic [$clog2(B/(REP_DATA_W/8))-1:0] refill_beat_i,
+    input logic                                refill_we_i,
+    input logic                                refill_complete_i
 );
 
     // ----- Parameters -----
-    localparam b      = $clog2(B);
-    localparam words  = B/4;
+    localparam int b      = $clog2(B);
+
+    localparam int bytes_per_beat = REP_DATA_W/8;
+    localparam int words_per_beat = REP_DATA_W/READ_DATA_W;
+    localparam int beats_per_line = B / bytes_per_beat;
+
+    localparam int beat_index_bits = $clog2(beats_per_line);
+    localparam int word_select_bits = $clog2(words_per_beat);
 
     // ----- tag_i + validity -----
-    logic [num_tag_bits-1:0] block_tags   [E-1:0];
+    logic [num_tag_bits-1:0] way_tags [E-1:0];
     logic [E-1:0]            valid_bits;
-    logic [E-1:0]            matched_block;
+    logic [E-1:0]            matched_way;
 
     // ----- Replacement policy -----
     logic [$clog2(E)-1:0]       lru_bits [E-1:0];
     logic [$clog2(E)-1:0]       last_lru_status;
-    logic [$clog2(E)-1:0]       next_fill;
-    logic [$clog2(E)-1:0]       removal_block;
-    logic [$clog2(words)-1:0]   rep_counter;
-    logic                       ic_rep_active;
-    logic                       rep_complete;
+    logic [$clog2(E)-1:0]       next_fill_way;
+    logic [$clog2(E)-1:0]       victim_way;
 
     // ----- data storage -----
     (* ram_style = "distributed" *)
-    logic [63:0] set_data [(words*E)/2-1:0];
+    logic [REP_DATA_W-1:0] set_data [(E * beats_per_line)-1:0];
 
     // ----- block_i addressing -----
-    logic [$clog2(words)-1:0] block_offset;
-    logic [$clog2(E)-1:0]     out_set;
-
-    // ----- state machine state type -----
-    typedef enum logic [1:0] {
-        MONITOR     = 2'b01,
-        REPLACE     = 2'b10
-    } icache_state_t;
-
-    icache_state_t icache_state;
-    icache_state_t next_icache_state;
-
-    // ----- Looping constructs -----
-    integer i;
-    genvar n;
-
-    assign ic_rep_active = cache_set_miss_o && active_set_i && ic_repl_grant_i;
+    logic [word_select_bits-1:0] word_offset;
+    logic [beat_index_bits-1:0]  beat_index;
+    logic [$clog2(E)-1:0]        lookup_way;
 
     //tag_i and valid comparison logic
     always_comb begin
 
-        matched_block = 0;
+        matched_way = 0;
         cache_set_miss_o = 1;
         last_lru_status = 0;
 
-        if (active_set_i) begin
+        if (lookup_active_i) begin
              //Determine if a block matches
-            for (i = 0; i < E; i = i + 1) begin
-                if (valid_bits[i] == 1 && tag_i == block_tags[i]) begin
-                    matched_block[i] = 1;
+            for (int i = 0; i < E; i = i + 1) begin
+                if (valid_bits[i] == 1 && tag_i == way_tags[i]) begin
+                    matched_way[i] = 1;
                     last_lru_status = lru_bits[i];
                 end else begin
-                    matched_block[i] = 0;
+                    matched_way[i] = 0;
                 end
             end
 
             //Declare a miss
-            if (matched_block == 0) cache_set_miss_o = 1;
-            else cache_set_miss_o = 0;
+            if (matched_way == 0) cache_set_miss_o = 1;
+            else                    cache_set_miss_o = 0;
 
         end
     end
 
-    always_ff @(posedge clk_i) begin : icache_fsm
+    always_ff @(posedge clk_i) begin : metadata_update
         if (reset_i) begin
-            icache_state  <= MONITOR;
-            valid_bits    <= 0;
-            next_fill     <= 0;
-            removal_block <= 0;
+            valid_bits  <= 0;
+            next_fill_way   <= 0;
+            victim_way <= 0;
 
-            for (i = 0; i < E; i = i + 1) begin
+            for (int i = 0; i < E; i = i + 1) begin
                 lru_bits[i] <= 0;
             end
         end else begin
-            unique case (icache_state)
-                MONITOR:
-                begin
-                    // No replacement, update LRU bits
-                    if (active_set_i && ~cache_set_miss_o) begin
-
-                        for (i = 0; i < E; i = i + 1) begin
-                            if (~matched_block[i] && valid_bits[i] && lru_bits[i] < last_lru_status) begin
-                                lru_bits[i] <= lru_bits[i] + 1;
-                            end else if (matched_block[i]) begin
-                                lru_bits[i] <= 0;
-                            end
-                        end
-
-                    // update lru bits and replace
-                    end else if (ic_rep_active && valid_bits == '1) begin
-                        icache_state <= REPLACE;
-
-                        for (i = 0; i < E; i = i + 1) begin
-                            if (lru_bits[i] == E-1) lru_bits[i]   <= 0;
+            if (lookup_active_i && ~cache_set_miss_o) begin
+                for (int i = 0; i < E; i = i + 1) begin
+                    if (~matched_way[i] && valid_bits[i] && lru_bits[i] < last_lru_status) begin
+                        lru_bits[i] <= lru_bits[i] + 1;
+                    end else if (matched_way[i]) begin
+                        lru_bits[i] <= 0;
+                    end
+                end
+            end else if (replacement_active_i) begin
+                if (refill_start_i) begin
+                    if (valid_bits == '1) begin
+                       for (int i = 0; i < E; i = i + 1) begin
+                            if (lru_bits[i] == E-1) lru_bits[i] <= 0;
                             else                    lru_bits[i] <= lru_bits[i] + 1;
                         end
+                    end else begin
+                        next_fill_way <= next_fill_way + 1;
 
-                    // Update LRU bits and fill cache
-                    end else if (ic_rep_active) begin
-                        icache_state <= REPLACE;
-                        next_fill <= next_fill + 1;
-
-                        for (i = 0; i < E; i = i + 1) begin
-                            if      (i == next_fill) lru_bits[i] <= 0;
-                            else if (i < next_fill)  lru_bits[i] <= lru_bits[i] + 1;
+                        for (int i = 0; i < E; i = i + 1) begin
+                            if      (i == next_fill_way) lru_bits[i] <= 0;
+                            else if (i < next_fill_way)  lru_bits[i] <= lru_bits[i] + 1;
                         end
-
                     end
 
+                    // Removal block selection
                     if (valid_bits == '1) begin
-                        for (i = 0; i < E; i = i + 1) begin
-                            if (lru_bits[i] == E-1) removal_block <= i;
+                        for (int i = 0; i < E; i = i + 1) begin
+                            if (lru_bits[i] == E-1) begin
+                                victim_way    <= i;
+                                valid_bits[i] <= 1'b0;
+                            end
                         end
                     end else begin
-                        removal_block <= next_fill;
-                    end
-
-                end
-
-                REPLACE:
-                begin
-                    if (rep_complete) begin
-                        icache_state <= MONITOR;
-                        for (i = 0; i < E; i = i + 1) begin
-                            if (i == removal_block) valid_bits[i] <= 1'b1;
-                        end
+                        victim_way                <= next_fill_way;
+                        valid_bits[next_fill_way] <= 1'b0;
                     end
                 end
-            endcase
-        end
-    end
 
-    assign rep_complete = rep_counter == (words/2)-1;
-
-    //Replacement logic
-    always @(posedge clk_i) begin
-        if (ic_rep_active) begin
-            set_data[(removal_block*words/2) + rep_counter] <= rep_word_i;
-            //Replace tag and reset_i counter when replacement complete
-            if (rep_complete) begin
-                rep_counter <= 0;
-                block_tags[removal_block] <= tag_i;
-            end else begin
-                rep_counter <= rep_counter + 1;
+                if (refill_complete_i) begin
+                    for (int i = 0; i < E; i = i + 1) begin
+                        if (i == victim_way) valid_bits[i] <= 1'b1;
+                    end
+                end
             end
-        end else begin
-            rep_counter <= 0;
         end
-    end
+    end : metadata_update
+
+    always @(posedge clk_i) begin : data_update
+        if (replacement_active_i && refill_we_i) begin
+            set_data[(victim_way*beats_per_line) + refill_beat_i] <= rep_word_i;
+
+            if (refill_complete_i) way_tags[victim_way]     <= refill_tag_i;
+        end
+    end : data_update
 
     //Output logic
     always_comb begin
-        out_set = 0;
+        lookup_way = 0;
 
-        if (matched_block != 0) begin
-            for (i = 0; i < E; i = i + 1) begin
-                if (matched_block[i]) out_set = i;
+        if (matched_way != 0) begin
+            for (int i = 0; i < E; i = i + 1) begin
+                if (matched_way[i]) lookup_way = i;
             end
         end
-    end
 
-    assign block_offset = block_i[b-1:3];
-    assign data_o = block_i[2] ? set_data[(out_set*words)/2 + block_offset][63:32] : set_data[(out_set*words)/2 + block_offset][31:0];
+        beat_index = block_i[b-1:b-beat_index_bits];
+        word_offset = block_i[b-beat_index_bits-1:$clog2(READ_DATA_W/8)];
+        data_o = set_data[(lookup_way*beats_per_line) + beat_index]
+                         [(word_offset * READ_DATA_W) +: READ_DATA_W];
+    end
 
 endmodule

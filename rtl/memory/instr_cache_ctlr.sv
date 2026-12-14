@@ -55,13 +55,16 @@ module instr_cache_ctlr #(
     output logic                                refill_start_o,
     output logic [num_tag_bits-1:0]             refill_tag_o,
     output logic [$clog2(S)-1:0]                refill_set_o,
-    output logic [$clog2(B/(REP_DATA_W/8))-1:0] refill_block_o,
+    output logic [$clog2(B/(REP_DATA_W/8))-1:0] refill_beat_o,
     output logic                                refill_we_o,
     output logic                                refill_complete_o
 );
 
     localparam int b = $clog2(B);
     localparam int s = $clog2(S);
+
+    localparam int bytes_per_beat = REP_DATA_W/8;
+    localparam int beats_per_line = B/bytes_per_beat;
 
     // Decode input sets
     assign lookup_array_o      = (rep_present_st == MONITOR) ? 1'b1 << lookup_set_i : 0;
@@ -114,7 +117,6 @@ module instr_cache_ctlr #(
     logic [BURST_LEN_W-1:0] rep_cntr_r;
 
     logic [ADDR_W-1:0]      req_addr_nxt;
-    logic [BURST_LEN_W-1:0] req_len_nxt;
 
     always_ff @(posedge clk_i) begin : rep_fsm_seq
         if (reset_i) begin
@@ -122,20 +124,17 @@ module instr_cache_ctlr #(
             rep_cntr_r     <= 0;
 
             req_addr_o     <= 0;
-            req_len_o      <= 0;
         end else begin
             rep_present_st <= rep_nxt_st;
             rep_cntr_r     <= rep_cntr_nxt;
 
             req_addr_o     <= req_addr_nxt;
-            req_len_o      <= req_len_nxt;
         end
     end
 
     always_comb begin : rep_fsm_comb
         // Initialization
         req_valid_o = 1'b0;
-        req_len_nxt   = req_len_o;
         req_addr_nxt  = req_addr_o;
 
         resp_ready_o = 1'b0;
@@ -144,9 +143,9 @@ module instr_cache_ctlr #(
         refill_we_o       = 1'b0;
         refill_complete_o = 1'b0;
 
-        refill_tag_o   = req_addr_o[ADDR_W-1:s+b];
-        refill_set_o   = req_addr_o[s+b-1:b];
-        refill_block_o = rep_cntr_r;
+        refill_tag_o  = req_addr_o[ADDR_W-1:s+b];
+        refill_set_o  = req_addr_o[s+b-1:b];
+        refill_beat_o = rep_cntr_r;
 
         rep_nxt_st   = rep_present_st;
         rep_cntr_nxt = rep_cntr_r;
@@ -154,7 +153,6 @@ module instr_cache_ctlr #(
         case (rep_present_st)
             MONITOR: begin
                 if (~instr_hit_if_o && ic_repl_permit_o) begin
-                    req_len_nxt   = 'd7;
                     req_addr_nxt = {pc_if_i[ADDR_W-1:b], {b{1'b0}}};
 
                     rep_nxt_st    = REQUEST;
@@ -193,5 +191,7 @@ module instr_cache_ctlr #(
 
         endcase
     end
+
+    assign req_len_o = BURST_LEN_W'(beats_per_line - 1);
 
 endmodule
