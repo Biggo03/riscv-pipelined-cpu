@@ -4,9 +4,9 @@
 `include "control_macros.sv"
 
 //==============================================================//
-//  Module:       instr_cache_ctlr_tb
-//  File:         instr_cache_ctlr_tb.sv
-//  Description:  Testbench for the instr_cache_ctlr module.
+//  Module:       icache_ctlr_tb
+//  File:         icache_ctlr_tb.sv
+//  Description:  Testbench for the icache_ctlr module.
 //
 //                 This testbench verifies:
 //                   - Active-set decode from the selected set index
@@ -21,7 +21,7 @@
 //
 //  Notes:        Checks refill sequencing through the controller ports.
 //==============================================================//
-module instr_cache_ctlr_tb;
+module icache_ctlr_tb;
     localparam int S = 64;
     localparam int SET_WIDTH = $clog2(S);
     localparam int TAG_WIDTH = 32 - SET_WIDTH - 6;
@@ -47,7 +47,7 @@ module instr_cache_ctlr_tb;
     logic [2:0] refill_beat;
     int error_cnt = 0;
 
-    instr_cache_ctlr #(
+    icache_ctlr #(
         .S                     (S),
         .num_tag_bits          (TAG_WIDTH)
     ) u_DUT (

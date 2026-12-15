@@ -8,11 +8,11 @@ regressions:
       - reg_file
       - csr_regfile
       - csr_alu
-      - icache_l1
+      - icache
       - instr_mem
       - data_mem
-      - instr_cache_ctlr
-      - instr_cache_set_multi_tb
+      - icache_ctlr
+      - icache_set_tb
       - main_decoder
       - csr_decoder
       - alu_decoder
@@ -243,8 +243,8 @@ tests:
     ####################################
     #          memory modules          #
     ####################################
-    icache_l1:
-      tb: icache_l1_dir_tb.sv
+    icache:
+      tb: icache_dir_tb.sv
       defines: []
       tags: [subsystem, fast]
 
@@ -258,13 +258,13 @@ tests:
       defines: []
       tags: [unit, fast]
 
-    instr_cache_ctlr:
-      tb: instr_cache_ctlr_tb.sv
+    icache_ctlr:
+      tb: icache_ctlr_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
-    instr_cache_set_multi_tb:
-      tb: instr_cache_set_multi_tb.sv
+    icache_set_tb:
+      tb: icache_set_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 

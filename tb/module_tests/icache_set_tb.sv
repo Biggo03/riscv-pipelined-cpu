@@ -3,9 +3,9 @@
 `include "tb_macros.sv"
 
 //==============================================================//
-//  Module:       instr_cache_set_multi_tb
-//  File:         instr_cache_set_multi_tb.sv
-//  Description:  Testbench for the instr_cache_set_multi module.
+//  Module:       icache_set_tb
+//  File:         icache_set_tb.sv
+//  Description:  Testbench for the icache_set module.
 //
 //                 This testbench verifies:
 //                   - Initial miss behavior and replacement startup
@@ -20,7 +20,7 @@
 //
 //  Notes:        Uses hierarchical access to verify the DUT LRU state directly.
 //==============================================================//
-module instr_cache_set_multi_tb;
+module icache_set_tb;
     localparam int B = 64;
     localparam int E = 4;
     localparam int TAG_WIDTH = 26;
@@ -39,7 +39,7 @@ module instr_cache_set_multi_tb;
     logic [$clog2(BEATS)-1:0] refill_beat = 0;
     int error_cnt = 0;
 
-    instr_cache_set_multi #(
+    icache_set #(
         .B                     (B),
         .E                     (E),
         .num_tag_bits          (TAG_WIDTH)

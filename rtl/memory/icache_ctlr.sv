@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //==============================================================//
-//  Module:       instr_cache_ctlr
-//  File:         instr_cache_ctlr.sv
+//  Module:       icache_ctlr
+//  File:         icache_ctlr.sv
 //  Description:  Decodes the fetch set and sequences ready/valid
 //                cache line refills
 //
@@ -22,7 +22,7 @@
 //==============================================================//
 `include "control_macros.sv"
 
-module instr_cache_ctlr #(
+module icache_ctlr #(
     parameter int S = 32,
     parameter int B = 64,
     parameter int num_tag_bits = 21,

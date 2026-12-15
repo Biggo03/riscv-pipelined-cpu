@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //==============================================================//
-//  Module:       instr_cache_set_multi
-//  File:         instr_cache_set_multi.sv
+//  Module:       icache_set
+//  File:         icache_set.sv
 //  Description:  Stores instruction cache lines and tags for one
 //                set and selects the refill victim using LRU
 //
@@ -19,7 +19,7 @@
 //                The final write commits the tag and marks it valid.
 //==============================================================//
 
-module instr_cache_set_multi #(
+module icache_set #(
     parameter int B             = 64,
     parameter int E             = 4,
     parameter int num_tag_bits  = 21,

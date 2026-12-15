@@ -83,11 +83,11 @@ module riscv_top (
     );
 
 `ifndef NO_ICACHE
-    icache_l1 #( // u_icache_l1 (
+    icache #( // u_icache (
         .S                              (32),
         .E                              (4),
         .B                              (64)
-    ) u_icache_l1 (
+    ) u_icache (
         // Clock & reset_i
         .clk_i                          (clk_i),
         .reset_i                        (reset_i),

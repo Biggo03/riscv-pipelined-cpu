@@ -4,9 +4,9 @@
 `include "tb_macros.sv"
 
 //==============================================================//
-//  Module:       icache_l1_dir_tb
-//  File:         icache_l1_dir_tb.sv
-//  Description:  Testbench for the icache_l1 module.
+//  Module:       icache_dir_tb
+//  File:         icache_dir_tb.sv
+//  Description:  Testbench for the icache module.
 //
 //                 This testbench verifies:
 //                   - Ready/valid refills across all sets and ways
@@ -22,7 +22,7 @@
 //  Notes:        This test focuses on directory-level integration.
 //                Set-level behavior is assumed to be covered by dedicated tests.
 //==============================================================//
-module icache_l1_dir_tb;
+module icache_dir_tb;
     localparam int S = 32;
     localparam int E = 4;
     localparam int B = 64;
@@ -47,7 +47,7 @@ module icache_l1_dir_tb;
     logic resp_last = 0;
     int error_cnt = 0;
 
-    icache_l1 #(
+    icache #(
         .S                      (S),
         .E                      (E),
         .B                      (B),

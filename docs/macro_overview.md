@@ -5,7 +5,7 @@ Quick reference for compile-time macros that must be provided externally.
 | Macro | Purpose | Where Used | Effect | Where It Comes From |
 | --- | --- | --- | --- | --- |
 | `SIM` | Enables simulation-specific behavior | `rtl/riscv_top.sv` | Enables the simulation memory model | Added by `scripts/test_driving/test_driver.py` |
-| `NO_ICACHE` | Bypasses the instruction cache | `rtl/riscv_top.sv` | Uses `instr_mem` directly instead of `icache_l1` | Optional compile-time define |
+| `NO_ICACHE` | Bypasses the instruction cache | `rtl/riscv_top.sv` | Uses `instr_mem` directly instead of `icache` | Optional compile-time define |
 | `INSTR_HEX_FILE` | Specifies the instruction-memory image | `rtl/memory/instr_mem.sv`, `tb/system_test/main_mem_model.sv` | Supplies the file used by `$readmemh` for instruction memory | Added by the test driver when an instruction image is available |
 | `DATA_HEX_FILE` | Specifies the data-memory image | `rtl/memory/data_mem.sv` | Supplies the file used by `$readmemh` for data memory | Added by the test driver when a data image is available |
 | `DUMP_FILE` | Specifies the VCD waveform filename | `tb/common/misc_tasks.sv` | Sets the waveform output file | Added by the test driver |

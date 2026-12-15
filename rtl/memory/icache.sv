@@ -1,7 +1,7 @@
 `timescale 1ns / 1ps
 //==============================================================//
-//  Module:       icache_l1
-//  File:         icache_l1.sv
+//  Module:       icache
+//  File:         icache.sv
 //  Description:  L1 instruction cache with LRU replacement and
 //                a read-only ready/valid memory interface
 //
@@ -19,7 +19,7 @@
 //                data goes directly to the cache sets.
 //==============================================================//
 
-module icache_l1 #(
+module icache #(
     parameter int S = 32,
     parameter int E = 4,
     parameter int B = 64,
@@ -79,13 +79,13 @@ module icache_l1 #(
     genvar i;
     generate
         for (i = 0; i < S; i = i + 1) begin : g_sets
-            instr_cache_set_multi #(
+            icache_set #(
                 .B                              (B),
                 .E                              (E),
                 .num_tag_bits                   (num_tag_bits),
                 .REP_DATA_W                     (REP_DATA_W),
                 .READ_DATA_W                    (32)
-            ) u_instr_cache_set_multi (
+            ) u_icache_set (
                 // Clock & reset_i
                 .clk_i                          (clk_i),
                 .reset_i                        (reset_i),
@@ -113,13 +113,13 @@ module icache_l1 #(
         end
     endgenerate
 
-    instr_cache_ctlr #(
+    icache_ctlr #(
         .S                              (S),
         .B                              (B),
         .num_tag_bits                   (num_tag_bits),
         .REP_DATA_W                     (REP_DATA_W),
         .BURST_LEN_W                    (BURST_LEN_W)
-    ) u_instr_cache_ctlr (
+    ) u_icache_ctlr (
         // Clock & reset_i
         .clk_i                          (clk_i),
         .reset_i                        (reset_i),
