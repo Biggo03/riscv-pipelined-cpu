@@ -34,17 +34,17 @@ module riscv_top (
     (* keep = "true" *) logic        instr_hit_if;
 `ifndef NO_ICACHE
     // ----- Instruction memory request -----
-    logic        req_valid;
-    logic        req_ready;
-    logic [31:0] req_addr;
-    logic [3:0]  req_len;
+    (* keep = "true" *) logic        req_valid;
+    (* keep = "true" *) logic        req_ready;
+    (* keep = "true" *) logic [31:0] req_addr;
+    (* keep = "true" *) logic [3:0]  req_len;
 
     // ----- Instruction memory response -----
-    logic        resp_valid;
-    logic        resp_ready;
-    logic [63:0] resp_rdata;
-    logic        resp_last;
-    logic        resp_error;
+    (* keep = "true" *) logic        resp_valid;
+    (* keep = "true" *) logic        resp_ready;
+    (* keep = "true" *) logic [63:0] resp_rdata;
+    (* keep = "true" *) logic        resp_last;
+    (* keep = "true" *) logic        resp_error;
 
     // ----- Branch/control -----
     (* keep = "true" *) logic        branch_cache_miss;
