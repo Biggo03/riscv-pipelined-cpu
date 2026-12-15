@@ -145,10 +145,7 @@ module instr_cache_ctlr #(
 
     always_comb begin : rep_fsm_comb
         // Initialization
-        req_valid_o = 1'b0;
-        req_addr_nxt  = req_addr_o;
-
-        resp_ready_o = 1'b0;
+        req_addr_nxt = req_addr_o;
 
         refill_start_o    = 1'b0;
         refill_we_o       = 1'b0;
@@ -161,6 +158,9 @@ module instr_cache_ctlr #(
 
         case (rep_present_st)
             MONITOR: begin
+                req_valid_o  = 1'b0;
+                resp_ready_o = 1'b0;
+
                 if (~instr_hit_if_o && ic_repl_permit_o) begin
                     req_addr_nxt = {pc_if_i[ADDR_W-1:b], {b{1'b0}}};
 
@@ -169,7 +169,8 @@ module instr_cache_ctlr #(
             end
 
             REQUEST: begin
-                req_valid_o = 1'b1;
+                req_valid_o  = 1'b1;
+                resp_ready_o = 1'b0;
 
                 if (req_valid_o && req_ready_i) begin
                     refill_start_o  = 1'b1;
@@ -180,6 +181,7 @@ module instr_cache_ctlr #(
             end
 
             REFILL: begin
+                req_valid_o  = 1'b0;
                 resp_ready_o = 1'b1;
 
                 if (resp_valid_i && resp_ready_o) begin
@@ -196,7 +198,11 @@ module instr_cache_ctlr #(
                 end
             end
 
-            default: rep_nxt_st = MONITOR;
+            default: begin
+                req_valid_o  = 1'b0;
+                resp_ready_o = 1'b0;
+                rep_nxt_st   = MONITOR;
+            end
 
         endcase
     end

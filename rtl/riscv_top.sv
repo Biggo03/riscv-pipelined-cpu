@@ -33,11 +33,18 @@ module riscv_top (
     // ----- Cache control -----
     (* keep = "true" *) logic        instr_hit_if;
 `ifndef NO_ICACHE
-    `ifdef SIM
-    (* keep = "true" *) logic        ic_repl_permit;
-    `endif
-    (* keep = "true" *) logic        l2_repl_ready;
-    (* keep = "true" *) logic [63:0] rep_word;
+    // ----- Instruction memory request -----
+    logic        req_valid;
+    logic        req_ready;
+    logic [31:0] req_addr;
+    logic [3:0]  req_len;
+
+    // ----- Instruction memory response -----
+    logic        resp_valid;
+    logic        resp_ready;
+    logic [63:0] resp_rdata;
+    logic        resp_last;
+    logic        resp_error;
 
     // ----- Branch/control -----
     (* keep = "true" *) logic        branch_cache_miss;
@@ -85,38 +92,45 @@ module riscv_top (
         .clk_i                          (clk_i),
         .reset_i                        (reset_i),
 
-        // Control inputs
-        .l2_repl_ready_i                (l2_repl_ready),
+        // Fetch interface
+        .pc_if_i                        (pc_if),
         .branch_cache_miss_i             (branch_cache_miss),
         .branch_op_ex_i                  (branch_op_ex),
+        .instr_if_o                     (instr_if),
+        .instr_hit_if_o                 (instr_hit_if),
 
-        // Address & data inputs
-        .pc_if_i                         (pc_if),
-        .rep_word_i                     (rep_word),
+        // Request interface
+        .req_valid_o                    (req_valid),
+        .req_ready_i                    (req_ready),
+        .req_addr_o                     (req_addr),
+        .req_len_o                      (req_len),
 
-        // data outputs
-        .instr_if_o                      (instr_if),
-
-        // Status outputs
-        .instr_hit_if_o                  (instr_hit_if),
-        `ifdef SIM
-        .ic_repl_permit_o               (ic_repl_permit)
-        `else
-        .ic_repl_permit_o               ()
-        `endif
+        // Response interface
+        .resp_valid_i                   (resp_valid),
+        .resp_ready_o                   (resp_ready),
+        .resp_rdata_i                   (resp_rdata),
+        .resp_last_i                    (resp_last),
+        .resp_error_i                   (resp_error)
     );
 
     `ifdef SIM
         main_mem_model u_main_mem (
+            // Clock & reset_i
             .clk_i                          (clk_i),
             .reset_i                        (reset_i),
 
-            .addr_i                         (pc_if),
-            .ic_repl_permit_i               (ic_repl_permit),
-            .cache_hit_i                    (instr_hit_if),
+            // Request interface
+            .req_valid_i                    (req_valid),
+            .req_ready_o                    (req_ready),
+            .req_addr_i                     (req_addr),
+            .req_len_i                      (req_len),
 
-            .rep_ready_o                    (l2_repl_ready),
-            .rep_word_o                     (rep_word)
+            // Response interface
+            .resp_valid_o                   (resp_valid),
+            .resp_ready_i                   (resp_ready),
+            .resp_rdata_o                   (resp_rdata),
+            .resp_last_o                    (resp_last),
+            .resp_error_o                   (resp_error)
         );
     `endif
 
