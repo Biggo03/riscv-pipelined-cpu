@@ -13,7 +13,7 @@ initial begin : coremark_report_setup
     // The complete 32-byte report must fit in DMEM.
     if ($isunknown(coremark_report_addr) || coremark_report_addr[1:0] != 0 ||
         coremark_report_addr < 32'h20000000 ||
-        coremark_report_addr > 32'h20000000 + $size(u_riscv_top.u_data_mem.RAM) * 4 - 32)
+        coremark_report_addr > 32'h20000000 + $size(u_riscv_top.u_mem_top.u_data_mem.RAM) * 4 - 32)
         $fatal(1, "Invalid CoreMark report address: %h", coremark_report_addr);
 end
 
@@ -32,7 +32,7 @@ task automatic dump_coremark_report(input logic completed);
     end else begin
         report_index = (coremark_report_addr - 32'h20000000) >> 2;
         for (int i = 0; i < 8; i++)
-            words[i] = u_riscv_top.u_data_mem.RAM[report_index + i];
+            words[i] = u_riscv_top.u_mem_top.u_data_mem.RAM[report_index + i];
 
         $fdisplay(fd, "status: complete");
         $fdisplay(fd, "magic: 0x%08h", words[0]);

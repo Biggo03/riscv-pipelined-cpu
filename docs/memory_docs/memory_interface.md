@@ -1,10 +1,9 @@
-# Planned memory transaction interface
+# Memory transaction interface
 
-**Status: planned specification for subsequent implementation.** The existing
-I-cache and memory modules do not yet implement this interface. This document
-defines a requester/responder boundary independent of processor pipelines.
-Requesters may include an I-cache, future D-cache, or UART program loader;
-responders may include backing memories or memory controllers.
+This specification defines a requester/responder boundary independent of
+processor pipelines. In `mem_top`, the I-cache uses the read subset to fetch
+instructions from `main_mem_ctlr`, which drives one port of the backing RAM.
+The initial restrictions and open decisions below describe the interface scope.
 
 ## Channels and parameters
 
@@ -115,7 +114,7 @@ An accepted transaction must complete even if the CPU subsequently redirects
 instruction fetch. The requester handles obsolete fetch responses; the memory
 responder does not depend on pipeline stall, flush, branch, or redirect signals.
 
-**Finalize before implementation:** detailed address-alignment requirements,
+**Open decisions:** detailed address-alignment requirements,
 byte-lane addressing conventions, error termination semantics (including burst
 beat counts on errors), and reset behavior during outstanding transactions.
 This specification does not select those policies or prescribe a reset

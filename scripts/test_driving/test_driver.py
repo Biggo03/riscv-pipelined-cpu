@@ -194,6 +194,17 @@ def setup_paths(test_name, tb_file, top_out_dir):
 
     return dir_paths
 
+def write_main_mem_hex(instr_path, main_mem_path):
+    words = instr_path.read_text().split()
+    if len(words) % 2:
+        words.append("xxxxxxxx")
+
+    # The lower-addressed instruction occupies the low 32 bits of each entry.
+    main_mem_path.write_text(
+        "".join(f"{high}{low}\n" for low, high in zip(words[::2], words[1::2]))
+    )
+
+
 def gen_run_cmd(test_name, test_info, dir_paths, defines):
 
     test_logger = logging.getLogger("test_logger")
@@ -226,7 +237,6 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
     # --- Defines ---
     defines.append(f'DUMP_FILE="{dir_paths["test_out_dir"]}/{test_name}.vcd"')
     defines.append(f'DUMP_PATH="{dir_paths["test_out_dir"]}"')
-    defines.append(f'SIM')
 
     # System specific defines
     if ("system" in test_info["tags"]):
@@ -236,6 +246,11 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
         if (instr_match):
             dir_paths["instr_path"] = instr_match.resolve()
             defines.append(f"INSTR_HEX_FILE=\"{dir_paths['instr_path']}\"")
+            define_names = {define.partition("=")[0] for define in defines}
+            if "NO_ICACHE" not in define_names and "MAIN_MEM_HEX" not in define_names:
+                main_mem_path = dir_paths["test_out_dir"] / f"{test_name}.main_mem.hex"
+                write_main_mem_hex(dir_paths["instr_path"], main_mem_path)
+                defines.append(f'MAIN_MEM_HEX="{main_mem_path}"')
         else:
             test_logger.warning(f"Could not find instruction file for: {test_name}")
 

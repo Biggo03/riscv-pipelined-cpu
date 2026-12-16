@@ -4,9 +4,9 @@ Quick reference for compile-time macros that must be provided externally.
 
 | Macro | Purpose | Where Used | Effect | Where It Comes From |
 | --- | --- | --- | --- | --- |
-| `SIM` | Enables simulation-specific behavior | `rtl/riscv_top.sv` | Enables the simulation memory model | Added by `scripts/test_driving/test_driver.py` |
-| `NO_ICACHE` | Bypasses the instruction cache | `rtl/riscv_top.sv` | Uses `instr_mem` directly instead of `icache` | Optional compile-time define |
-| `INSTR_HEX_FILE` | Specifies the instruction-memory image | `rtl/memory/instr_mem.sv`, `tb/system_test/main_mem_model.sv` | Supplies the file used by `$readmemh` for instruction memory | Added by the test driver when an instruction image is available |
+| `NO_ICACHE` | Bypasses the instruction cache | `rtl/memory/mem_top.sv` | Selects direct `instr_mem` | Optional compile-time define |
+| `INSTR_HEX_FILE` | Specifies the 32-bit instruction image | `rtl/memory/instr_mem.sv`, CoreMark report task | Initializes direct instruction memory and identifies the CoreMark report address file | Added by the test driver when an instruction image is available |
+| `MAIN_MEM_HEX` | Specifies the backing RAM image | `rtl/memory/main_mem.sv` | Initializes RAM with one hex word per entry | Optional compile-time define. The test driver packs the 32-bit instruction image into 64-bit entries for cached system tests. |
 | `DATA_HEX_FILE` | Specifies the data-memory image | `rtl/memory/data_mem.sv` | Supplies the file used by `$readmemh` for data memory | Added by the test driver when a data image is available |
 | `DUMP_FILE` | Specifies the VCD waveform filename | `tb/common/misc_tasks.sv` | Sets the waveform output file | Added by the test driver |
 | `DUMP_PATH` | Specifies the simulation output directory | System-test dump and monitoring code | Sets the location of simulation logs and dump files | Added by the test driver |

@@ -11,7 +11,7 @@
 //  Parameters:   MEM_SIZE     - memory capacity in bytes
 //                DATA_W       - entry width in bits
 //
-//  Notes:        Loads initial contents from `MAIN_MEM_HEX.
+//  Notes:        Optionally loads entry-width words from `MAIN_MEM_HEX.
 //                Provides no collision detection or arbitration.
 //
 //  Constraints:
@@ -55,9 +55,9 @@ module main_mem #(
     (* ram_style = "block" *)
     logic [DATA_W-1:0] mem_array [0:mem_depth-1];
 
-    initial begin
-        // $readmemh(`MAIN_MEM_HEX, mem_array);
-    end
+`ifdef MAIN_MEM_HEX
+    initial $readmemh(`MAIN_MEM_HEX, mem_array);
+`endif
 
     // valid logic
     always_ff @(posedge clk_i) begin

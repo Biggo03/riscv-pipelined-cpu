@@ -39,9 +39,9 @@ Synthesizable SystemVerilog source for the processor and memory subsystem.
 
 - [memory/](memory/) – Memory subsystem and instruction-cache RTL.
 
-The [planned memory transaction interface](../docs/memory_docs/memory_interface.md)
-is a specification for subsequent development; these modules retain their
-existing interfaces.
+`memory/mem_top.sv` connects the core to separate instruction and data memories.
+The instruction cache uses the [memory transaction interface](../docs/memory_docs/memory_interface.md)
+to read backing RAM. Define `NO_ICACHE` to use direct instruction memory.
 
 ## CSR
 

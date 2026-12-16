@@ -40,5 +40,5 @@ Useful references:
 - [Supported instructions](docs/core_docs/supported_instructions.md)
 - [Program build flow](test_inputs/compiled_programs/README.md)
 - [Compile-time macros](docs/macro_overview.md)
-- [Planned memory transaction interface](docs/memory_docs/memory_interface.md)
+- [Memory transaction interface](docs/memory_docs/memory_interface.md)
 - [Project roadmap](docs/roadmap.md)
