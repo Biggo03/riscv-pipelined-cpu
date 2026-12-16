@@ -11,6 +11,7 @@ regressions:
       - icache
       - instr_mem
       - data_mem
+      - main_mem_port_ctlr
       - icache_ctlr
       - icache_set_tb
       - main_decoder
@@ -257,6 +258,11 @@ tests:
       tb: data_mem_tb.sv
       defines: []
       tags: [unit, fast]
+
+    main_mem_port_ctlr:
+      tb: main_mem_port_ctlr_tb.sv
+      defines: []
+      tags: [unit, sequential, fast]
 
     icache_ctlr:
       tb: icache_ctlr_tb.sv
