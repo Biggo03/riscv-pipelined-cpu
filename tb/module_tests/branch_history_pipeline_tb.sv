@@ -14,8 +14,11 @@
 //  Notes:        Exercises history changes, stalls, and flushes.
 //==============================================================//
 `include "control_macros.sv"
+`define BRANCH_BUFFER u_core.u_branch_processing_unit.u_branch_predictor.u_branching_buffer
 
 module branch_history_pipeline_tb;
+    localparam logic [7:0] RESET_PREDICTOR_ROW = {4{2'b01}};
+
     logic        clk = 0;
     logic        reset = 1;
     logic        instr_hit = 1;
@@ -56,8 +59,16 @@ module branch_history_pipeline_tb;
         .mem_write_mem_o                ()
     );
 
-    always @(posedge clk) begin
+    always @(posedge clk) begin : check_pipeline
+        bit         check_training;
+        logic [9:0] row_index;
+        int         counter_offset;
+        logic [7:0] expected_row;
+        logic [1:0] old_counter;
+        logic [1:0] expected_counter;
+
         // Sample before the edge updates GHR and pipeline registers.
+        check_training = 0;
         if (reset || u_core.flush_de)
             expected_de = 0;
         else if (u_core.stall_de)
@@ -76,20 +87,36 @@ module branch_history_pipeline_tb;
             assert (!$isunknown(pc_if)) else $fatal(1, "Unknown fetch PC");
             if (u_core.stall_ex) saw_stall = 1;
             if (u_core.stall_ex)
-                assert (u_core.u_branch_processing_unit.u_branch_predictor.u_branching_buffer.enable === 0)
+                assert (`BRANCH_BUFFER.lp_we === 1'b0)
                     else $fatal(1, "Stalled EX branch must not train its counter");
             if (u_core.flush_ex) saw_flush = 1;
             if (!u_core.stall_ex && u_core.branch_op_ex_o != `NON_BRANCH &&
                 u_core.target_match_ex &&
                 u_core.local_src_if != u_core.local_src_ex) begin
-                saw_history_change = 1;
-                assert (u_core.u_branch_processing_unit.u_branch_predictor.u_branching_buffer.enable
-                        === (4096'b1 << {u_core.pc_ex[11:2], u_core.local_src_ex}))
-                    else $fatal(1, "Training used live history instead of saved fetch history");
+                check_training = 1;
+                row_index = u_core.pc_ex[11:2];
+                counter_offset = 2 * u_core.local_src_ex;
+                expected_row = `BRANCH_BUFFER.lp_valid[row_index]
+                             ? `BRANCH_BUFFER.lp_data[row_index] : RESET_PREDICTOR_ROW;
+                old_counter = expected_row[counter_offset +: 2];
+                expected_counter = old_counter;
+                if (u_core.u_branch_processing_unit.pc_src_res_ex) begin
+                    if (old_counter != 2'b11) expected_counter = old_counter + 2'd1;
+                end else begin
+                    if (old_counter != 2'b00) expected_counter = old_counter - 2'd1;
+                end
+                expected_row[counter_offset +: 2] = expected_counter;
+                if (expected_counter != old_counter) saw_history_change = 1;
             end
         end
 
         #1;
+        if (check_training) begin
+            assert (`BRANCH_BUFFER.lp_valid[row_index] === 1'b1 &&
+                    `BRANCH_BUFFER.lp_data[row_index] === expected_row)
+                else $fatal(1, "Row %0d trained incorrectly for saved history %0d: got %h, expected %h",
+                            row_index, counter_offset / 2, `BRANCH_BUFFER.lp_data[row_index], expected_row);
+        end
         assert (u_core.u_data_path.local_src_de === expected_de)
             else $fatal(1, "DE history lost alignment during pipeline movement");
         assert (u_core.local_src_ex === expected_ex)
@@ -114,3 +141,4 @@ module branch_history_pipeline_tb;
         $finish;
     end
 endmodule
+`undef BRANCH_BUFFER
