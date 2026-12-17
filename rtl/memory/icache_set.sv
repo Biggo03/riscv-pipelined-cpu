@@ -24,7 +24,10 @@ module icache_set #(
     parameter int E             = 4,
     parameter int num_tag_bits  = 21,
     parameter int REP_DATA_W    = 64,
-    parameter int READ_DATA_W   = 32
+    parameter int READ_DATA_W   = 32,
+    localparam int bytes_per_beat = REP_DATA_W / 8,
+    localparam int beats_per_line = B / bytes_per_beat,
+    localparam int beat_index_bits = (beats_per_line > 1) ? $clog2(beats_per_line) : 1
 ) (
     // Clock & reset_i
     input  logic                               clk_i,
@@ -46,20 +49,14 @@ module icache_set #(
     // Refill Interface
     input logic                                refill_start_i,
     input logic [num_tag_bits-1:0]             refill_tag_i,
-    input logic [$clog2(B/(REP_DATA_W/8))-1:0] refill_beat_i,
+    input logic [beat_index_bits-1:0]          refill_beat_i,
     input logic                                refill_we_i,
     input logic                                refill_complete_i
 );
 
     // ----- Parameters -----
-    localparam int b      = $clog2(B);
-
-    localparam int bytes_per_beat = REP_DATA_W/8;
     localparam int words_per_beat = REP_DATA_W/READ_DATA_W;
-    localparam int beats_per_line = B / bytes_per_beat;
-
-    localparam int beat_index_bits = $clog2(beats_per_line);
-    localparam int word_select_bits = $clog2(words_per_beat);
+    localparam int word_select_bits = (words_per_beat > 1) ? $clog2(words_per_beat) : 1;
 
     // ----- tag_i + validity -----
     logic [num_tag_bits-1:0] way_tags [E-1:0];
@@ -181,8 +178,9 @@ module icache_set #(
             end
         end
 
-        beat_index = block_i[b-1:b-beat_index_bits];
-        word_offset = block_i[b-beat_index_bits-1:$clog2(READ_DATA_W/8)];
+        beat_index = beat_index_bits'(block_i >> $clog2(bytes_per_beat));
+        word_offset = (words_per_beat > 1)
+                    ? word_select_bits'(block_i >> $clog2(READ_DATA_W/8)) : '0;
         data_o = set_data[(lookup_way*beats_per_line) + beat_index]
                          [(word_offset * READ_DATA_W) +: READ_DATA_W];
     end

@@ -7,7 +7,7 @@ ASM_DUMPS := $(ASM_SRCS:.s=.dump)
 
 
 # Default: build all assembly tests
-asm: $(ASM_ELFS) $(ASM_HEXS) $(ASM_DUMPS)
+asm: $(ASM_ELFS) $(ASM_HEXS) $(ASM_DUMPS) $(call main_mem_hex,$(ASM_HEXS))
 
 # ELF from .s
 %.elf: %.s $(LINKER)
@@ -25,4 +25,6 @@ asm: $(ASM_ELFS) $(ASM_HEXS) $(ASM_DUMPS)
 
 # Clean
 asm-clean:
-	rm -f $(ASM_ELFS) $(ASM_HEXS) $(ASM_DUMPS)
+	rm -f $(ASM_ELFS) $(ASM_HEXS) $(ASM_DUMPS) $(call main_mem_clean,$(ASM_HEXS))
+
+.PHONY: asm asm-clean

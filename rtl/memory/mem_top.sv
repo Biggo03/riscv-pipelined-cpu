@@ -8,13 +8,17 @@
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
 //
-//  Parameters:   N/A
+//  Parameters:   MEM_DATA_W - instruction backing-memory entry width
+//                MEM_SIZE   - instruction backing-memory capacity in bytes
 //
 //  Notes:        NO_ICACHE selects direct instruction memory.
 //                Data memory is independent of instruction memory.
 //==============================================================//
 
-module mem_top (
+module mem_top #(
+    parameter int MEM_DATA_W = 64,
+    parameter int MEM_SIZE   = 131_072
+) (
     // Clock & reset
     input  logic        clk_i,
     input  logic        reset_i,
@@ -35,10 +39,19 @@ module mem_top (
 );
 
 `ifndef NO_ICACHE
-    localparam int MEM_SIZE = 131_072;
-    localparam int DATA_W = 64;
-    localparam int BURST_LEN_W = 4;
+    localparam int CACHE_LINE_BYTES = 64;
+    localparam int MIN_DATA_W = 32;
+    localparam int MAX_DATA_W = CACHE_LINE_BYTES * 8;
+    localparam bit DATA_W_SUPPORTED = (MEM_DATA_W >= MIN_DATA_W) &&
+                                      (MEM_DATA_W <= MAX_DATA_W) &&
+                                      ((MEM_DATA_W & (MEM_DATA_W - 1)) == 0);
+    localparam int DATA_W = DATA_W_SUPPORTED ? MEM_DATA_W : MIN_DATA_W;
+    localparam int BURST_LEN_W = $clog2(MAX_DATA_W / MIN_DATA_W);
     localparam int ENTRY_ADDR_W = $clog2(MEM_SIZE / (DATA_W / 8));
+
+    if (!DATA_W_SUPPORTED) begin : g_invalid_mem_data_width
+        $error("Unsupported MEM_DATA_W. Use 32, 64, 128, 256, or 512 bits");
+    end
 
     // ----- Instruction memory request -----
     (* keep = "true" *) logic                   req_valid;
@@ -54,17 +67,17 @@ module mem_top (
     (* keep = "true" *) logic                   resp_error;
 
     // ----- Main memory port A -----
-    (* keep = "true" *) logic                    mem_en;
-    (* keep = "true" *) logic [ENTRY_ADDR_W-1:0] mem_entry_addr;
-    (* keep = "true" *) logic [DATA_W/8-1:0]     mem_byte_we;
-    (* keep = "true" *) logic [DATA_W-1:0]       mem_wdata;
-    (* keep = "true" *) logic [DATA_W-1:0]       mem_rdata;
-    (* keep = "true" *) logic                    mem_rvalid;
+    logic                    mem_en;
+    logic [ENTRY_ADDR_W-1:0] mem_entry_addr;
+    logic [DATA_W/8-1:0]     mem_byte_we;
+    logic [DATA_W-1:0]       mem_wdata;
+    logic [DATA_W-1:0]       mem_rdata;
+    logic                    mem_rvalid;
 
     icache #(
         .S                              (32),
         .E                              (4),
-        .B                              (64),
+        .B                              (CACHE_LINE_BYTES),
         .REP_DATA_W                     (DATA_W),
         .BURST_LEN_W                    (BURST_LEN_W)
     ) u_icache (
@@ -127,6 +140,7 @@ module mem_top (
         .mem_rvalid_i                   (mem_rvalid)
     );
 
+    (* keep_hierarchy = "yes" *)
     main_mem #(
         .MEM_SIZE                       (MEM_SIZE),
         .DATA_W                         (DATA_W)

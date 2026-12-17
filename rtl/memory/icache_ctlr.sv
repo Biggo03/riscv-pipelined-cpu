@@ -28,7 +28,9 @@ module icache_ctlr #(
     parameter int num_tag_bits = 21,
     parameter int REP_DATA_W = 64,
     parameter int BURST_LEN_W = 4,
-    parameter int ADDR_W = 32
+    parameter int ADDR_W = 32,
+    localparam int beats_per_line = B / (REP_DATA_W / 8),
+    localparam int beat_index_bits = (beats_per_line > 1) ? $clog2(beats_per_line) : 1
 ) (
     // Clock & reset_i
     input  logic                                clk_i,
@@ -62,17 +64,13 @@ module icache_ctlr #(
     // Refill Interface
     output logic                                refill_start_o,
     output logic [num_tag_bits-1:0]             refill_tag_o,
-    output logic [$clog2(B/(REP_DATA_W/8))-1:0] refill_beat_o,
+    output logic [beat_index_bits-1:0]          refill_beat_o,
     output logic                                refill_we_o,
     output logic                                refill_complete_o
 );
 
     localparam int b = $clog2(B);
     localparam int s = $clog2(S);
-
-    localparam int bytes_per_beat = REP_DATA_W/8;
-    localparam int beats_per_line = B/bytes_per_beat;
-    localparam int beat_index_bits = $clog2(beats_per_line);
 
     // ----- state machine state type -----
     typedef enum logic [1:0] {

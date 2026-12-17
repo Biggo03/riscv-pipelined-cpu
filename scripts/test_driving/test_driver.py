@@ -5,12 +5,15 @@ import yaml
 import subprocess
 import os
 import logging
+import re
 import sys
 from pathlib import Path
 from ordered_set import OrderedSet
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from rtl_sources import dependency_paths
+
+PROJECT_DIR = Path(__file__).resolve().parents[2]
 
 def parse_args():
     parser = argparse.ArgumentParser(
@@ -176,7 +179,7 @@ def setup_paths(test_name, tb_file, top_out_dir):
 
     dir_paths = {}
 
-    dir_paths["proj_dir"]        = Path(__file__).resolve().parent.parent.parent
+    dir_paths["proj_dir"]        = PROJECT_DIR
     dir_paths["rtl_dir"]         = dir_paths["proj_dir"] / "rtl"
     dir_paths["include_dir"]     = dir_paths["proj_dir"] / "common" / "includes"
     dir_paths["filelist_dir"]    = dir_paths["proj_dir"] / "filelists"
@@ -194,25 +197,87 @@ def setup_paths(test_name, tb_file, top_out_dir):
 
     return dir_paths
 
-def write_main_mem_hex(instr_path, main_mem_path):
-    words = instr_path.read_text().split()
-    if len(words) % 2:
-        words.append("xxxxxxxx")
-
-    # The lower-addressed instruction occupies the low 32 bits of each entry.
-    main_mem_path.write_text(
-        "".join(f"{high}{low}\n" for low, high in zip(words[::2], words[1::2]))
+def load_configuration_macros(path):
+    # Value-bearing defines can carry an allowed-values comment on the next line.
+    pattern = (
+        r"^[ \t]*`define[ \t]+(\w+)[ \t]+(\S[^\n]*)"
+        r"(?:\n[ \t]*//[ \t]*Allowed values:[ \t]*([^\n]+))?"
     )
+    return {
+        name: (default.strip(), [value.strip() for value in allowed.split(",")] if allowed else [])
+        for name, default, allowed in re.findall(pattern, path.read_text(), re.MULTILINE)
+    }
 
 
-def gen_run_cmd(test_name, test_info, dir_paths, defines):
+def resolve_defines(configuration, catalog_defines, cli_defines):
+    overrides = {}
+    for define in [*catalog_defines, *cli_defines]:
+        name, separator, value = define.partition("=")
+        overrides[name] = value if separator else None
 
+    effective = {name: default for name, (default, _) in configuration.items()}
+    effective.update(overrides)
+    for name, (_, allowed_values) in configuration.items():
+        if not allowed_values:
+            continue
+
+        value = effective[name]
+        if value not in allowed_values:
+            raise ValueError(f"Invalid {name} {value!r}. Use {', '.join(allowed_values)}")
+
+    # The RTL header supplies defaults for macros with no explicit override.
+    return overrides, effective
+
+
+def set_program_image_defines(test_name, test_info, dir_paths, defines, effective):
+    system_test = "system" in test_info["tags"]
+    main_mem_filename = None
+    main_mem_missing = None
+    if system_test and "NO_ICACHE" not in defines and "MAIN_MEM_HEX" not in defines:
+        width = effective.get("MEM_DATA_W")
+        if width is None:
+            raise ValueError("MEM_DATA_W needs a value in configuration_macros.sv or a define")
+        main_mem_filename = f"{test_name}.main_mem.{width}.hex"
+        main_mem_missing = (
+            f"Missing main memory image {main_mem_filename}. Build it with "
+            f"make -C test_inputs/compiled_programs MEM_DATA_WIDTHS={width}"
+        )
+
+    # Each row supplies the default filename and how to report a missing image.
+    images = [
+        ("INSTR_HEX_FILE", f"{test_name}.text.hex", False,
+         f"Could not find instruction file for: {test_name}"),
+        ("DATA_HEX_FILE", f"{test_name}.data.hex", False,
+         f"Could not find data file for: {test_name}" if "c_program" in test_info["tags"] else None),
+        ("MAIN_MEM_HEX", main_mem_filename, True, main_mem_missing),
+    ]
     test_logger = logging.getLogger("test_logger")
+    for macro, filename, required, missing in images:
+        if macro in defines:
+            override = (defines[macro] or "").removeprefix('"').removesuffix('"')
+            image = (dir_paths["proj_dir"] / override).resolve()
+            if not image.is_file():
+                raise ValueError(f"{macro} must name an existing file, got {override!r} ({image})")
+        elif system_test and filename:
+            image = next((path for path in dir_paths["hex_path"].rglob(filename) if path.is_file()), None)
+            if image is None:
+                if required:
+                    raise ValueError(missing)
+                if missing:
+                    test_logger.warning(missing)
+                continue
+        else:
+            continue
 
-    defines = list(defines)
-    defines.extend(test_info["defines"])
+        defines[macro] = f'"{image.resolve()}"'
+
+
+def gen_run_cmd(test_name, test_info, dir_paths, cli_defines, configuration):
+    defines, effective = resolve_defines(configuration, test_info["defines"], cli_defines)
+    set_program_image_defines(test_name, test_info, dir_paths, defines, effective)
+
     if ("c_program" in test_info["tags"]):
-        defines.append("C_PROGRAM")
+        defines.setdefault("C_PROGRAM", None)
 
     # -- Included directories ---
     inc_dirs = [
@@ -235,30 +300,9 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
 
 
     # --- Defines ---
-    defines.append(f'DUMP_FILE="{dir_paths["test_out_dir"]}/{test_name}.vcd"')
-    defines.append(f'DUMP_PATH="{dir_paths["test_out_dir"]}"')
-
-    # System specific defines
-    if ("system" in test_info["tags"]):
-        instr_match = next(dir_paths["hex_path"].rglob(f"{test_name}.text.hex"), None)
-        data_match = next(dir_paths["hex_path"].rglob(f"{test_name}.data.hex"), None)
-
-        if (instr_match):
-            dir_paths["instr_path"] = instr_match.resolve()
-            defines.append(f"INSTR_HEX_FILE=\"{dir_paths['instr_path']}\"")
-            define_names = {define.partition("=")[0] for define in defines}
-            if "NO_ICACHE" not in define_names and "MAIN_MEM_HEX" not in define_names:
-                main_mem_path = dir_paths["test_out_dir"] / f"{test_name}.main_mem.hex"
-                write_main_mem_hex(dir_paths["instr_path"], main_mem_path)
-                defines.append(f'MAIN_MEM_HEX="{main_mem_path}"')
-        else:
-            test_logger.warning(f"Could not find instruction file for: {test_name}")
-
-        if (data_match):
-            data_path = data_match.resolve()
-            defines.append(f"DATA_HEX_FILE=\"{data_path}\"")
-        elif ("c_program" in test_info["tags"]):
-            test_logger.warning(f"Could not find data file for : {test_name}")
+    defines.setdefault("DEBUG_BUILD", None)
+    defines.setdefault("DUMP_FILE", f'"{dir_paths["test_out_dir"]}/{test_name}.vcd"')
+    defines.setdefault("DUMP_PATH", f'"{dir_paths["test_out_dir"]}"')
 
     # --- Flags ---
     iverilog_flags = [
@@ -279,7 +323,6 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
         "-Wno-sensitivity-complete",
         "-pfileline=1",
         "-Ttyp",
-        "-DDEBUG_BUILD",
     ]
 
     # --- File list ---
@@ -302,8 +345,8 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
         run_cmd.extend(["-y", module_lib])
         run_cmd.extend(["-Y", ".sv"])
 
-    for define in defines:
-        run_cmd.extend(["-D", define])
+    for name, value in defines.items():
+        run_cmd.extend(["-D", name if value is None else f"{name}={value}"])
 
     run_cmd.extend(["-f", filelist])
 
@@ -318,7 +361,7 @@ def gen_run_cmd(test_name, test_info, dir_paths, defines):
 
     return run_cmd
 
-def run_test(test_name, test_info, defines, top_out_dir, result_info):
+def run_test(test_name, test_info, defines, top_out_dir, result_info, configuration):
     """
     Runs a specific testbench using Icarus Verilog
 
@@ -335,12 +378,18 @@ def run_test(test_name, test_info, defines, top_out_dir, result_info):
         tb_file = f"module_tests/{test_info['tb']}"
 
     dir_paths = setup_paths(test_name, tb_file, top_out_dir)
-    run_cmd = gen_run_cmd(test_name, test_info, dir_paths, defines)
+    log_path = dir_paths["test_out_dir"] / f"{test_name}.log"
+    try:
+        run_cmd = gen_run_cmd(test_name, test_info, dir_paths, defines, configuration)
+    except ValueError as error:
+        log_path.write_text(f"{error}\n")
+        result_info["FAILED_TESTS"][test_name] = dir_paths["test_out_dir"]
+        test_logger.error(f"{test_name} FAILED: {error}")
+        return
 
     # --- Run compilation and simulation ---
     test_passed = False
     warning_present = False
-    log_path = Path(dir_paths['test_out_dir']) / f"{test_name}.log"
     with open(log_path, "w") as log_file:
         try:
             log_file.write(f"Compilation command:\n {' '.join(run_cmd)}\n")
@@ -379,9 +428,10 @@ def run_test(test_name, test_info, defines, top_out_dir, result_info):
 def run_all_tests(active_test_info, defines, top_out_dir, result_info):
 
     os.makedirs(top_out_dir, exist_ok=True)
+    configuration = load_configuration_macros(PROJECT_DIR / "common/includes/configuration_macros.sv")
 
     for test_name, test_info in active_test_info.items():
-        run_test(test_name, test_info, defines, top_out_dir, result_info)
+        run_test(test_name, test_info, defines, top_out_dir, result_info, configuration)
 
 def generate_report(result_info, test_logger):
     # Report results

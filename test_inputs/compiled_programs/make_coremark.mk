@@ -20,14 +20,16 @@ COREMARK_REPORT_ADDRS := $(COREMARK_ELFS:.elf=.text.hex.report_addr)
 $(COREMARK_SMOKE_ELF) $(COREMARK_SMOKE_ELF:.elf=.flags): COREMARK_DEFINES = -DPERFORMANCE_RUN=1 -DCOREMARK_SMOKE=1 -DITERATIONS=1
 $(COREMARK_BENCHMARK_ELF) $(COREMARK_BENCHMARK_ELF:.elf=.flags): COREMARK_DEFINES = -DPERFORMANCE_RUN=1 -DCOREMARK_SMOKE=0 -DITERATIONS=$(COREMARK_ITERATIONS)
 
-coremark: coremark-smoke coremark-benchmark
+coremark: coremark_smoke coremark_benchmark
 
-coremark-smoke: $(COREMARK_SMOKE_ELF) $(COREMARK_SMOKE_ELF:.elf=.dump) \
+coremark_smoke: $(COREMARK_SMOKE_ELF) $(COREMARK_SMOKE_ELF:.elf=.dump) \
                 $(COREMARK_SMOKE_ELF:.elf=.text.hex) $(COREMARK_SMOKE_ELF:.elf=.data.hex) \
+                $(call main_mem_hex,$(COREMARK_SMOKE_ELF:.elf=.text.hex)) \
                 $(COREMARK_SMOKE_ELF:.elf=.text.hex.report_addr)
 
-coremark-benchmark: $(COREMARK_BENCHMARK_ELF) $(COREMARK_BENCHMARK_ELF:.elf=.dump) \
+coremark_benchmark: $(COREMARK_BENCHMARK_ELF) $(COREMARK_BENCHMARK_ELF:.elf=.dump) \
                     $(COREMARK_BENCHMARK_ELF:.elf=.text.hex) $(COREMARK_BENCHMARK_ELF:.elf=.data.hex) \
+                    $(call main_mem_hex,$(COREMARK_BENCHMARK_ELF:.elf=.text.hex)) \
                     $(COREMARK_BENCHMARK_ELF:.elf=.text.hex.report_addr)
 
 # Only update the stamp when the configuration changes, including CLI overrides.
@@ -53,9 +55,10 @@ $(COREMARK_REPORT_ADDRS): %.text.hex.report_addr: %.elf
 coremark-clean:
 	rm -f $(COREMARK_ELFS) $(COREMARK_FLAGS) $(COREMARK_FLAGS:=.tmp) \
 	      $(COREMARK_DUMPS) $(COREMARK_TEXT_HEXS) $(COREMARK_DATA_HEXS) \
+	      $(call main_mem_clean,$(COREMARK_TEXT_HEXS)) \
 	      $(COREMARK_REPORT_ADDRS) $(COREMARK_REPORT_ADDRS:=.tmp) $(COREMARK_REPORT_ADDRS:=.symbols.tmp) \
 	      $(COREMARK_ELFS:.elf=.text.bin) $(COREMARK_ELFS:.elf=.data.bin)
 
 coremark-force:
 
-.PHONY: coremark coremark-smoke coremark-benchmark coremark-clean coremark-force
+.PHONY: coremark coremark_smoke coremark_benchmark coremark-clean coremark-force

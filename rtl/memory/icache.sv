@@ -54,7 +54,8 @@ module icache #(
     localparam int b = $clog2(B);
     localparam int s = $clog2(S);
     localparam int num_tag_bits = 32 - s - b;
-    localparam int beat_index_bits = $clog2(B / (REP_DATA_W / 8));
+    localparam int beats_per_line = B / (REP_DATA_W / 8);
+    localparam int beat_index_bits = (beats_per_line > 1) ? $clog2(beats_per_line) : 1;
 
     // ----- Live lookup -----
     logic [b-1:0]            block;

@@ -24,10 +24,27 @@ C programs enter through _start.s:
 Assembly tests provide their own _start.
 
 ## Usage
+From this directory:
+
+```bash
 make
 make asm
 make c
+make MEM_DATA_WIDTHS="32 64 128 256"
 make clean
+```
+
+`MEM_DATA_WIDTHS` is a space-separated list of power-of-two entry widths in
+bits, with a minimum of 32 and a default of 64. The build packs each
+`<program>.text.hex` into `<program>.main_mem.<width>.hex` alongside the
+original 32-bit instruction and data images. The lowest-addressed instruction
+occupies the least significant bits and any unused high lanes in the final
+entry are zero-filled. The main memory image contains instructions only.
+
+Changing the width list adds or refreshes the selected images without
+relinking the ELF. The clean targets remove images for all generated widths.
+Build the image that matches `MEM_DATA_W` before running cached simulation
+or synthesizing an FPGA design with preloaded main memory.
 
 ## CoreMark
 
@@ -36,8 +53,8 @@ repository root, then run these commands from this directory:
 
 ```bash
 make coremark
-make coremark-smoke
-make coremark-benchmark COREMARK_ITERATIONS=1000
+make coremark_smoke
+make coremark_benchmark COREMARK_ITERATIONS=1000
 make coremark-clean
 ```
 

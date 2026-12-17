@@ -69,9 +69,12 @@ System tests use:
 ```text
 <test_name>.text.hex
 <test_name>.data.hex
+<test_name>.main_mem.<width>.hex
 ```
 
-The test driver locates these files and passes them into simulation through compile-time macros.
+The program build produces the main memory image for each width in
+`MEM_DATA_WIDTHS`. For cached system tests, the driver selects the image
+matching `MEM_DATA_W` and passes it as `MAIN_MEM_HEX`.
 
 See the [program build flow](../../test_inputs/compiled_programs/README.md) for software build details.
 

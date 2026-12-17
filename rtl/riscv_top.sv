@@ -8,12 +8,18 @@
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
 //
-//  Parameters:   N/A
+//  Parameters:   MEM_DATA_W - instruction backing-memory entry width
+//                MEM_SIZE   - instruction backing-memory capacity in bytes
 //
 //  Notes:        N/A
 //==============================================================//
 
-module riscv_top (
+`include "configuration_macros.sv"
+
+module riscv_top #(
+    parameter int MEM_DATA_W = `MEM_DATA_W,
+    parameter int MEM_SIZE   = `MEM_SIZE
+) (
     // Clock & reset_i
     (* keep = "true" *) input  logic        clk_i,
     (* keep = "true" *) input  logic        reset_i,
@@ -61,7 +67,10 @@ module riscv_top (
         .mem_write_mem_o                 (mem_write_mem_o)
     );
 
-    mem_top u_mem_top (
+    mem_top #(
+        .MEM_DATA_W                     (MEM_DATA_W),
+        .MEM_SIZE                       (MEM_SIZE)
+    ) u_mem_top (
         // Clock & reset
         .clk_i                          (clk_i),
         .reset_i                        (reset_i),

@@ -19,7 +19,7 @@ A typical command using all major options is:
 
 - `-r` specifies one or more regressions to run.
 - `-t` adds individual tests (optional, can be used alone or with `-r`).
-- `-D` passes compile-time defines to Icarus Verilog.
+- `-D` passes compile-time defines to Icarus Verilog and overrides matching catalog defines.
 - `-o` sets the output directory for test results.
 
 The driver will execute all tests included in the selected regressions, along with any explicitly listed tests, applying all defines provided on the command line.
@@ -37,11 +37,25 @@ Lists named regressions, each containing a group of tests to be executed togethe
 ### tests
 Defines individual tests, each specifying:
 - **tb** – Testbench file used.
-- **defines** – Defines always applied for this test.
+- **defines** – Compile-time defines for this test.
 - **tags** – Metadata used by the test driver.
 
 **Note:** The most important tag is **`system`**, which indicates that the test uses a full program image.
 For such tests, input files are located under `test_inputs`.
+
+# Memory Images
+
+Build the program images before running system tests. From the repository root, for example:
+
+```bash
+make -C test_inputs/compiled_programs asm MEM_DATA_WIDTHS="64 128"
+cd scripts/test_driving
+./test_driver.py -t branch_cache_stress_test -D MEM_DATA_W=128
+```
+
+- `MEM_DATA_W` comes from the command line, then the test catalog, then [`configuration_macros.sv`](../../common/includes/configuration_macros.sv). The header supplies the 64-bit default and lists the supported widths.
+- Cached tests use `<program>.main_mem.<width>.hex`. A missing image fails the test before compilation. Override it with `-D MAIN_MEM_HEX=/path/to/image.hex`. Relative paths resolve from the repository root.
+- `NO_ICACHE` uses `<program>.text.hex` directly. Either configuration loads `<program>.data.hex` into data memory when present.
 
 # RTL Discovery
 

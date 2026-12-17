@@ -15,7 +15,7 @@ C_TEXT_HEXS := $(C_ELFS:.elf=.text.hex)
 C_DATA_HEXS := $(C_ELFS:.elf=.data.hex)
 
 # Default: build everything
-c: $(C_ELFS) $(C_DUMPS) $(C_TEXT_HEXS) $(C_DATA_HEXS)
+c: $(C_ELFS) $(C_DUMPS) $(C_TEXT_HEXS) $(C_DATA_HEXS) $(call main_mem_hex,$(C_TEXT_HEXS))
 
 # Compile startup once
 $(STARTUP_OBJ): $(STARTUP)
@@ -44,6 +44,7 @@ $(C_ELFS): $(STARTUP_OBJ) $(LINKER)
 # Clean
 c-clean:
 	rm -f $(STARTUP_OBJ) $(C_ELFS) $(C_DUMPS) $(C_TEXT_HEXS) $(C_DATA_HEXS) \
+	      $(call main_mem_clean,$(C_TEXT_HEXS)) \
 	      $(foreach d,$(C_DIRS),$(wildcard $(d)/*.o) $(wildcard $(d)/*.bin))
 
 .PHONY: c c-clean
