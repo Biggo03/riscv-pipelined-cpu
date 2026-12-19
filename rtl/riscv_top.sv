@@ -27,7 +27,10 @@ module riscv_top #(
     // Memory outputs
     (* keep = "true" *) output logic [31:0] write_data_mem_o,
     (* keep = "true" *) output logic [31:0] alu_result_mem_o,
-    (* keep = "true" *) output logic        mem_write_mem_o
+    (* keep = "true" *) output logic        mem_write_mem_o,
+
+    // Test status
+    output logic [31:0] csr_test_status_o
 );
 
     // ----- Pipeline signals -----
@@ -64,7 +67,10 @@ module riscv_top #(
         .width_src_mem_o                 (width_src_mem),
         .branch_op_ex_o                  (branch_op_ex),
         .branch_cache_miss_o             (branch_cache_miss),
-        .mem_write_mem_o                 (mem_write_mem_o)
+        .mem_write_mem_o                 (mem_write_mem_o),
+
+        // Test status
+        .csr_test_status_o               (csr_test_status_o)
     );
 
     mem_top #(

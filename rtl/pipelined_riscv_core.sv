@@ -35,7 +35,10 @@ module pipelined_riscv_core ( // Clock & reset_i
     output logic [2:0]  width_src_mem_o,
     output logic [1:0]  branch_op_ex_o,
     output logic        branch_cache_miss_o,
-    output logic        mem_write_mem_o
+    output logic        mem_write_mem_o,
+
+    // Test status
+    output logic [31:0] csr_test_status_o
 );
 
     // ----- Control unit inputs -----
@@ -293,7 +296,8 @@ module pipelined_riscv_core ( // Clock & reset_i
         .reg_write_mem_o                 (reg_write_mem),
         .reg_write_wb_o                  (reg_write_wb),
         .csr_we_mem_o                    (csr_we_mem),
-        .csr_we_wb_o                     (csr_we_wb)
+        .csr_we_wb_o                     (csr_we_wb),
+        .csr_test_status_o               (csr_test_status_o)
     );
 
 endmodule

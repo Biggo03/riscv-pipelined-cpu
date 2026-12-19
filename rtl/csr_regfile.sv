@@ -38,7 +38,10 @@ module csr_regfile (
     output logic [31:0] csr_rdata_o,
 
     // -- Other --
-    input logic         retire_wb_i
+    input logic         retire_wb_i,
+
+    // Test status
+    output logic [31:0] csr_test_status_o
 );
 
     // csr signal definitions
@@ -71,6 +74,7 @@ module csr_regfile (
     logic [31:0] mtest_status_q;
     logic [31:0] mtest_status_next;
 
+    assign csr_test_status_o = mtest_status_q;
 
     // Write logic (only implementing specific registers as of now)
     always_ff @(posedge clk_i) begin : csr_write_ff

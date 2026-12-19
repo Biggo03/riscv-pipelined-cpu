@@ -92,7 +92,10 @@ module data_path (
     output logic        reg_write_mem_o,
     output logic        reg_write_wb_o,
     output logic        csr_we_mem_o,
-    output logic        csr_we_wb_o
+    output logic        csr_we_wb_o,
+
+    // Test status
+    output logic [31:0] csr_test_status_o
 );
 
     // ----- Fetch stage -----
@@ -406,7 +409,8 @@ module data_path (
         .csr_raddr_i                    (csr_addr_de),
         .csr_rdata_o                    (csr_rdata_de),
 
-        .retire_wb_i                    (retire_wb)
+        .retire_wb_i                    (retire_wb),
+        .csr_test_status_o              (csr_test_status_o)
     );
 
 endmodule
