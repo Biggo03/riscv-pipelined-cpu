@@ -13,18 +13,21 @@ module fpga_reset_ctlr #(
     output logic sys_reset_o
 );
 
-    localparam int sys_rst_cntr_w   = $clog2(SYS_RST_CYCLES);
-    localparam int lock_qual_cntr_w = $clog2(LOCK_QUAL_CYCLES);
-    localparam int mmcm_rst_cntr_w  = $clog2(MMCM_RST_CYCLES);
+    localparam int sys_rst_cntr_w = $clog2(SYS_RST_CYCLES);
 
     localparam int reset_sync_stages = 2;
     localparam int bit_sync_stages   = 2;
 
-    localparam int wait_clear_cnt = reset_sync_stages + 2;
-    localparam int wait_clear_cntr_w = $clog2(wait_clear_cnt);
+    localparam int wait_clear_cycles = reset_sync_stages + 2;
+    localparam int max_mmcm_cycles   = (LOCK_QUAL_CYCLES > MMCM_RST_CYCLES)
+                                       ? LOCK_QUAL_CYCLES : MMCM_RST_CYCLES;
+
+    localparam int clk_fsm_cntr_w = $clog2((max_mmcm_cycles > wait_clear_cycles)
+                                         ? max_mmcm_cycles : wait_clear_cycles);
 
     // System Reset Signals
     logic sys_reset_r = 1'b1;
+    logic sys_reset_nxt;
 
     logic reset_req;
     logic reset_req_s2r;
@@ -32,20 +35,16 @@ module fpga_reset_ctlr #(
     logic sys_clk_ready;
     logic sys_clk_ready_s2r;
 
-    logic lock_lost_r   = 1'b1;
-    logic lock_lost_s2r = 1'b1;
+    logic lock_lost_r = 1'b1;
+    logic lock_lost_s2r;
+    logic lock_loss_stretch;
+    logic clear_lock_lost;
 
     logic [sys_rst_cntr_w-1:0] reset_req_cntr_r;
     logic [sys_rst_cntr_w-1:0] reset_req_cntr_nxt;
 
-    logic [lock_qual_cntr_w-1:0] lock_qual_cntr_r;
-    logic [lock_qual_cntr_w-1:0] lock_qual_cntr_nxt;
-
-    logic [mmcm_rst_cntr_w-1:0] mmcm_reset_pulse_cntr_r;
-    logic [mmcm_rst_cntr_w-1:0] mmcm_reset_pulse_cntr_nxt;
-
-    logic [wait_clear_cntr_w-1:0] wait_clear_cntr_r;
-    logic [wait_clear_cntr_w-1:0] wait_clear_cntr_nxt;
+    logic [clk_fsm_cntr_w-1:0] clk_fsm_cntr_r = 0;
+    logic [clk_fsm_cntr_w-1:0] clk_fsm_cntr_nxt;
 
     typedef enum logic {
         RESET  = 1'b0,
@@ -121,7 +120,7 @@ module fpga_reset_ctlr #(
 
     logic sys_clk_lock_s2r;
 
-    typedef enum logic [1:0] {
+    typedef enum logic [2:0] {
         MONITOR      = 3'b000,
         WAIT_LOCK    = 3'b001,
         WAIT_CLEAR   = 3'b010,
@@ -159,7 +158,7 @@ module fpga_reset_ctlr #(
         .sync_reset_o  (lock_loss_stretch)
     );
 
-    always_ff @(posedge ref_clk_i, negedge lock_loss_stretch) begin
+    always_ff @(posedge ref_clk_i, negedge lock_loss_stretch) begin : lock_loss_stretch_reg
         if (lock_loss_stretch) begin
             lock_lost_r <= 1'b1;
         end else if (clear_lock_lost) begin
@@ -167,17 +166,15 @@ module fpga_reset_ctlr #(
         end
     end
 
-    always_ff @(posedge ref_clk_i) begin : sys_reset_fsm_seq
-        if (clk_reset_r) begin
+    always_ff @(posedge ref_clk_i) begin : clk_reset_fsm_seq
+        clk_fsm_present_st      <= clk_fsm_nxt_st;
+        clk_reset_r             <= clk_reset_nxt;
+        clk_fsm_cntr_r          <= clk_fsm_cntr_nxt;
+    end
 
-        end else begin
-            clk_fsm_present_st <= clk_fsm_nxt_st;
-            clk_reset_r        <= clk_reset_nxt;
-        end
-    end : sys_reset_seq
-
-    always_comb begin : sys_reset_comb
+    always_comb begin : clk_reset_fsm_comb
         clk_fsm_nxt_st = MONITOR;
+        clk_fsm_cntr_nxt = '0;
 
         clk_reset_nxt = 1'b0;
         clear_lock_lost = 1'b0;
@@ -196,7 +193,6 @@ module fpga_reset_ctlr #(
 
                 if (lock_lost_s2r && sys_clk_lock_s2r) begin
                     clear_lock_lost     = 1'b1;
-                    wait_clear_cntr_nxt = 0;
                     clk_fsm_nxt_st  = WAIT_CLEAR;
                 end else begin
                     clear_lock_lost = 1'b0;
@@ -206,13 +202,11 @@ module fpga_reset_ctlr #(
             WAIT_CLEAR: begin
                 sys_clk_ready = 1'b0;
 
-                if (wait_clear_cntr_r == wait_clear_cnt-1) begin
-                    wait_clear_cntr_nxt = 0;
-
+                if (clk_fsm_cntr_r == wait_clear_cycles-1) begin
                     if (lock_lost_s2r) clk_fsm_nxt_st = CLK_RESET;
                     else               clk_fsm_nxt_st = QUALIFY_LOCK;
                 end else begin
-                    wait_clear_cntr_nxt = wait_clear_cntr_r + 1;
+                    clk_fsm_cntr_nxt = clk_fsm_cntr_r + 1;
                 end
             end
 
@@ -221,13 +215,11 @@ module fpga_reset_ctlr #(
 
                 if (lock_lost_s2r) begin
                     clk_fsm_nxt_st     = CLK_RESET;
-                    lock_qual_cntr_nxt = 0;
                 end else begin
-                    if (lock_qual_cntr_r == LOCK_QUAL_CYCLES-1) begin
+                    if (clk_fsm_cntr_r == LOCK_QUAL_CYCLES-1) begin
                         clk_fsm_nxt_st     = MONITOR;
-                        lock_qual_cntr_nxt = 0;
                     end else begin
-                        lock_qual_cntr_nxt = lock_qual_cntr_r + 1;
+                        clk_fsm_cntr_nxt = clk_fsm_cntr_r + 1;
                     end
                 end
             end
@@ -236,11 +228,10 @@ module fpga_reset_ctlr #(
                 sys_clk_ready = 1'b0;
                 clk_reset_nxt = 1'b1;
 
-                if (mmcm_reset_pulse_cntr_r == MMCM_RST_CYCLES-1) begin
+                if (clk_fsm_cntr_r == MMCM_RST_CYCLES-1) begin
                     clk_fsm_nxt_st = WAIT_LOCK;
-                    mmcm_reset_pulse_cntr_nxt = 0;
                 end else begin
-                    mmcm_reset_pulse_cntr_nxt = mmcm_reset_pulse_cntr_r + 1;
+                    clk_fsm_cntr_nxt = clk_fsm_cntr_r + 1;
                 end
 
             end
@@ -251,6 +242,6 @@ module fpga_reset_ctlr #(
             end
         endcase
 
-    end : sys_reset_comb
+    end
 
 endmodule
