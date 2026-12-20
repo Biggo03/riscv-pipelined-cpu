@@ -28,11 +28,14 @@ module fpga_reset_ctlr #(
     input logic reset_btn_i,
 
     output logic clk_reset_o,
-    output logic sys_reset_o
+    output logic sys_reset_o,
+    output logic sys_clk_ready_o
 );
 
     logic sys_clk_ready;
     logic lock_lost;
+
+    assign sys_clk_ready_o = sys_clk_ready;
 
     fpga_sys_reset_ctlr #(
         .SYS_RST_CYCLES (SYS_RST_CYCLES)
