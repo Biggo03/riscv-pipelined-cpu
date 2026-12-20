@@ -219,10 +219,10 @@ Example:
 These files show older or less consistent style and should be treated carefully:
 
 - `rtl/memory/instr_mem.sv`
-- `rtl/local_predictor.sv`
+- `rtl/core/local_predictor.sv`
 - `rtl/memory/data_mem.sv`
-- `rtl/write_decoder.sv`
-- `rtl/flop.sv`
+- `rtl/core/write_decoder.sv`
+- `rtl/common/flop.sv`
 
 When editing them:
 

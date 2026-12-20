@@ -6,7 +6,9 @@ The project uses module-level testbenches and full-system program tests, driven 
 
 ### Module Tests
 
-Module testbenches are located in `tb/module_tests/`.
+Module testbenches under `tb/module_tests/` mirror the RTL subsystems in
+`core/`, `memory/`, `fpga/`, and `common/`. Shared testbench utilities are
+under `tb/common/`.
 
 They provide focused verification of individual RTL blocks such as:
 
@@ -16,10 +18,12 @@ They provide focused verification of individual RTL blocks such as:
 - branch-prediction blocks
 - CSR logic
 - cache and memory blocks
+- FPGA reset controllers
 
 ### System Tests
 
 Full-system tests use [`tb/system_test/riscv_top_tb.sv`](../../tb/system_test/riscv_top_tb.sv).
+Their monitors and tasks are also under `tb/system_test/`.
 
 These tests execute assembly or bare-metal C programs on the complete processor and verify:
 

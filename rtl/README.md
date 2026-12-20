@@ -1,13 +1,16 @@
 # RTL
 
-Synthesizable SystemVerilog source for the processor and memory subsystem.
+Synthesizable SystemVerilog source for the processor, memory subsystem, and FPGA platform.
 
 ## Top Level
 
-- `riscv_top.sv`
-- `pipelined_riscv_core.sv`
+- [riscv_top.sv](riscv_top.sv) integrates the processor core and memory subsystem.
 
-## Pipeline Stages
+## Processor Core
+
+[core/](core/) contains `pipelined_riscv_core.sv` and its processor-specific modules.
+
+### Pipeline Stages
 
 - `fetch_stage.sv`
 - `decode_stage.sv`
@@ -15,7 +18,7 @@ Synthesizable SystemVerilog source for the processor and memory subsystem.
 - `memory_stage.sv`
 - `writeback_stage.sv`
 
-## Datapath and Control
+### Datapath and Control
 
 - `data_path.sv`
 - `control_unit.sv`
@@ -25,7 +28,7 @@ Synthesizable SystemVerilog source for the processor and memory subsystem.
 - `width_decoder.sv`
 - `write_decoder.sv`
 
-## Branch Prediction and Control
+### Branch Prediction and Control
 
 - `branch_processing_unit.sv`
 - `branch_predictor.sv`
@@ -35,25 +38,30 @@ Synthesizable SystemVerilog source for the processor and memory subsystem.
 - `local_predictor.sv`
 - `ghr.sv`
 
-## Memory and Cache
-
-- [memory/](memory/) – Memory subsystem and instruction-cache RTL.
-
-`memory/mem_top.sv` connects the core to separate instruction and data memories.
-The instruction cache uses the [memory transaction interface](../docs/memory_docs/memory_interface.md)
-to read backing RAM. Define `NO_ICACHE` to use direct instruction memory.
-
-## CSR
+### CSR
 
 - `csr_decoder.sv`
 - `csr_alu.sv`
 - `csr_regfile.sv`
 
-## Building Blocks
+### Execution and Register File
 
 - `alu.sv`
-- `adder.sv`
 - `reg_file.sv`
 - `imm_extend.sv`
-- `flop.sv`
 - `reduce.sv`
+
+## Memory and Cache
+
+[memory/](memory/) contains the memory subsystem and instruction-cache RTL.
+`memory/mem_top.sv` connects the core to separate instruction and data memories.
+The instruction cache uses the [memory transaction interface](../docs/memory_docs/memory_interface.md)
+to read backing RAM. Define `NO_ICACHE` to use direct instruction memory.
+
+## FPGA Platform
+
+[fpga/](fpga/) contains `fpga_top.sv`, the clock generator, and the reset controllers.
+
+## Shared Building Blocks
+
+[common/](common/) contains `adder.sv`, `flop.sv`, `bit_sync.sv`, and `reset_sync.sv`.

@@ -179,32 +179,32 @@ tests:
     #         control modules          #
     ####################################
     main_decoder:
-      tb: main_decoder_tb.sv
+      tb: core/main_decoder_tb.sv
       defines: []
       tags: [unit, fast]
 
     csr_decoder:
-      tb: csr_decoder_tb.sv
+      tb: core/csr_decoder_tb.sv
       defines: []
       tags: [unit, fast]
 
     alu_decoder:
-      tb: alu_decoder_tb.sv
+      tb: core/alu_decoder_tb.sv
       defines: []
       tags: [unit, fast]
 
     width_decoder:
-      tb: width_decoder_tb.sv
+      tb: core/width_decoder_tb.sv
       defines: []
       tags: [unit, fast]
 
     write_decoder:
-      tb: write_decoder_tb.sv
+      tb: core/write_decoder_tb.sv
       defines: []
       tags: [unit, fast]
 
     hazard_unit:
-      tb: hazard_unit_tb.sv
+      tb: core/hazard_unit_tb.sv
       defines: []
       tags: [unit, fast]
 
@@ -212,32 +212,32 @@ tests:
     #          branching modules       #
     ####################################
     branching_buffer:
-      tb: branching_buffer_tb.sv
+      tb: core/branching_buffer_tb.sv
       defines: []
       tags: [subsystem, slow]
 
     branch_history_pipeline:
-      tb: branch_history_pipeline_tb.sv
+      tb: core/branch_history_pipeline_tb.sv
       defines: []
       tags: [subsystem, sequential, fast]
 
     branch_resolution_unit:
-      tb: branch_resolution_unit_tb.sv
+      tb: core/branch_resolution_unit_tb.sv
       defines: []
       tags: [unit, fast]
 
     ghr:
-      tb: ghr_tb.sv
+      tb: core/ghr_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     local_predictor:
-      tb: local_predictor_tb.sv
+      tb: core/local_predictor_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     branch_control_unit:
-      tb: branch_control_unit_tb.sv
+      tb: core/branch_control_unit_tb.sv
       defines: []
       tags: [unit, fast]
 
@@ -245,32 +245,32 @@ tests:
     #          memory modules          #
     ####################################
     icache:
-      tb: icache_dir_tb.sv
+      tb: memory/icache_dir_tb.sv
       defines: []
       tags: [subsystem, fast]
 
     instr_mem:
-      tb: instr_mem_tb.sv
+      tb: memory/instr_mem_tb.sv
       defines: []
       tags: [unit, fast]
 
     data_mem:
-      tb: data_mem_tb.sv
+      tb: memory/data_mem_tb.sv
       defines: []
       tags: [unit, fast]
 
     main_mem_port_ctlr:
-      tb: main_mem_port_ctlr_tb.sv
+      tb: memory/main_mem_port_ctlr_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     icache_ctlr:
-      tb: icache_ctlr_tb.sv
+      tb: memory/icache_ctlr_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     icache_set_tb:
-      tb: icache_set_tb.sv
+      tb: memory/icache_set_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
@@ -278,41 +278,59 @@ tests:
     #         building blocks          #
     ####################################
     alu:
-      tb: alu_tb.sv
+      tb: core/alu_tb.sv
       defines: []
       tags: [unit, fast]
 
     adder:
-      tb: adder_tb.sv
+      tb: common/adder_tb.sv
       defines: []
       tags: [unit, fast]
 
     flop:
-      tb: flop_tb.sv
+      tb: common/flop_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     reduce:
-      tb: reduce_tb.sv
+      tb: core/reduce_tb.sv
       defines: []
       tags: [unit, fast]
 
     imm_extend:
-      tb: imm_extend_tb.sv
+      tb: core/imm_extend_tb.sv
       defines: []
       tags: [unit, fast]
 
     reg_file:
-      tb: reg_file_tb.sv
+      tb: core/reg_file_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     csr_regfile:
-      tb: csr_regfile_tb.sv
+      tb: core/csr_regfile_tb.sv
       defines: []
       tags: [unit, sequential, fast]
 
     csr_alu:
-      tb: csr_alu_tb.sv
+      tb: core/csr_alu_tb.sv
       defines: []
       tags: [unit, fast]
+
+    ####################################
+    #       FPGA reset controllers     #
+    ####################################
+    fpga_clock_reset_ctlr:
+      tb: fpga/fpga_clock_reset_ctlr_tb.sv
+      defines: []
+      tags: [unit, sequential, fast]
+
+    fpga_sys_reset_ctlr:
+      tb: fpga/fpga_sys_reset_ctlr_tb.sv
+      defines: []
+      tags: [unit, sequential, fast]
+
+    fpga_reset_ctlr:
+      tb: fpga/fpga_reset_ctlr_tb.sv
+      defines: []
+      tags: [subsystem, sequential, fast]

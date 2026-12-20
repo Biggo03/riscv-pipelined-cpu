@@ -28,3 +28,10 @@
 
 5. Outputs
    sim_results/<test_name>/
+
+RTL sources are organized under `rtl/core/`, `rtl/memory/`, `rtl/fpga/`, and
+`rtl/common/`. The test driver discovers sources under `rtl/` and finds
+module testbenches in the matching folders under `tb/module_tests/`.
+
+For an external Vivado project, use `rtl/fpga/fpga_top.sv` as the FPGA top and
+add `common/includes/` to the Verilog include path. See the [RTL module map](../rtl/README.md).

@@ -36,7 +36,7 @@ Lists named regressions, each containing a group of tests to be executed togethe
 
 ### tests
 Defines individual tests, each specifying:
-- **tb** – Testbench file used.
+- **tb** – Path relative to `tb/module_tests/` for module tests or `tb/system_test/` for system tests.
 - **defines** – Compile-time defines for this test.
 - **tags** – Metadata used by the test driver.
 

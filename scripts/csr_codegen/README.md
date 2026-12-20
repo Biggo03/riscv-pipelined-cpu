@@ -68,10 +68,10 @@ To run the flow using the default project structure:
 1. Determines the project root relative to its Git-tracked location.
 2. Defines all input and output paths automatically:
     - Spreadsheet: `docs/spreadsheets/csr_spec.xlsx`
-    - RTL Output: `rtl/csr_regfile.sv`
-    - Testbench Output: `tb/csr_regfile_tb.sv`
+    - RTL Output: `rtl/core/csr_regfile.sv`
+    - Testbench Output: `tb/module_tests/core/csr_regfile_tb.sv`
     - Macro Output: `common/includes/csr_macros.sv`
-    - C Define Output: `common/includes/csr_defs.h`
+    - C Define Output: `test_inputs/compiled_programs/common/csr_defs.h`
 3. Executes `csr_codegen.py` with these paths.
 4. Copies all generated files into the local `./outputs/` directory for easy access.
 

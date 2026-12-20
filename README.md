@@ -20,10 +20,9 @@ The RTL and testbench are the source of truth for detailed implementation behavi
 
 ## Repository Structure
 
-- **rtl/** – Synthesizable SystemVerilog processor RTL
-- **rtl/memory/** – Memory subsystem RTL and instruction-cache components
-- **tb/** – Module and full-system verification
-- **common/** – Shared RTL and testbench include files
+- **rtl/** – `riscv_top.sv` and RTL organized under `core/`, `memory/`, `fpga/`, and `common/`
+- **tb/** – Subsystem directories under `module_tests/`, full-system tests under `system_test/`, and shared utilities under `common/`
+- **common/** – Shared include files and FPGA constraints
 - **scripts/** – Regression, code-generation, and debug tooling
 - **test_inputs/** – Assembly/C test programs and software build flow
 - **docs/** – Active project documentation and roadmap
