@@ -60,10 +60,10 @@ _start:
     # -----------------------------------------------------------------
 success:
     SIGNAL_TEST_PASS
-    beq x0, x0, end
+    beq x0, x0, end_test
 
 fail:
     SIGNAL_TEST_FAIL
 
-end:
-    nop
+end_test:
+    j     end_test

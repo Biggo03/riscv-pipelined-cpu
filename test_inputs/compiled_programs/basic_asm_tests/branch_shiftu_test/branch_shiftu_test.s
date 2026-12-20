@@ -52,4 +52,4 @@ fail:
     SIGNAL_TEST_FAIL
 
 end_test:
-    nop
+    j     end_test
