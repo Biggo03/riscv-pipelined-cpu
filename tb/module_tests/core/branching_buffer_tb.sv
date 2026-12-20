@@ -22,6 +22,7 @@
 //==============================================================//
 module branching_buffer_tb();
 
+    localparam logic [7:0] LP_RESET_ROW = {4{2'b01}};
 
     logic        clk;
     logic        reset;
@@ -132,7 +133,9 @@ module branching_buffer_tb();
         //Trigger reset of first indexed local predictor
         pc_e = 0; target_match = 0; pc_target_e = 1000; pc_src_res_e = 0;
         #1;
-        `CHECK(u_DUT.local_reset === 1024'b1, "[%t] Reset decode must assert before the clock edge", $time)
+        `CHECK(u_DUT.target_update === 1'b1, "[%t] Target update must assert before the clock edge", $time)
+        `CHECK(pc_src_pred_f === 1'b1 && pred_pc_target_f === 32'd0,
+               "[%t] Target and prediction must hold until the replacement edge", $time)
         @(posedge clk);
         #1;
         `CHECK(pc_src_pred_f === 0 && pred_pc_target_f == 1000, "[%t] Local reset failed (first)", $time)
@@ -185,11 +188,12 @@ module branching_buffer_tb();
         target_match = 0;
         pc_target_e = 2000;
         #1;
-        `CHECK(u_DUT.local_reset[500] === 1, "[%t] Target mismatch must assert reset combinationally", $time)
-        `CHECK(u_DUT.lp_outputs[500][3] === 1, "[%t] Direction counter reset must remain synchronous", $time)
+        `CHECK(u_DUT.target_update === 1'b1, "[%t] Target mismatch must assert update combinationally", $time)
+        `CHECK(u_DUT.lp_data[500][7:6] === 2'b10, "[%t] Direction counter reset must remain synchronous", $time)
         @(posedge clk);
         #1;
         `CHECK(pc_src_pred_f === 1 && pred_pc_target_f === 2000, "[%t] Jump override must survive target reset", $time)
+        `CHECK(u_DUT.lp_data[500] === LP_RESET_ROW, "[%t] Target replacement must reset all four history counters", $time)
         branch_op_f = `BRANCH;
         #1;
         `CHECK(pc_src_pred_f === 0, "[%t] Target reset must still reset direction counters", $time)
@@ -198,7 +202,7 @@ module branching_buffer_tb();
         @(negedge clk);
         target_match = 1;
         #1;
-        `CHECK(u_DUT.local_reset === 0, "[%t] Counter reset must clear without waiting for a clock", $time)
+        `CHECK(u_DUT.target_update === 1'b0, "[%t] Target update must clear without waiting for a clock", $time)
         @(posedge clk);
         #1;
         `CHECK(pc_src_pred_f === 1, "[%t] Delayed reset must not discard the next training update", $time)
@@ -254,7 +258,7 @@ module branching_buffer_tb();
         repeat (3) begin
             @(posedge clk);
             #1;
-            `CHECK(u_DUT.enable === 0 && pc_src_pred_f === 0, "[%t] Stalled branch must not train a fresh counter", $time)
+            `CHECK(u_DUT.lp_we === 1'b0 && pc_src_pred_f === 0, "[%t] Stalled branch must not train a fresh counter", $time)
         end
         @(negedge clk);
         stall_ex = 0;
@@ -267,7 +271,7 @@ module branching_buffer_tb();
         repeat (3) begin
             @(posedge clk);
             #1;
-            `CHECK(u_DUT.enable === 0, "[%t] Stalled branch must keep training disabled", $time)
+            `CHECK(u_DUT.lp_we === 1'b0, "[%t] Stalled branch must keep training disabled", $time)
         end
         @(negedge clk);
         stall_ex = 0;

@@ -9,7 +9,7 @@
 //
 //                 This testbench verifies:
 //                   - Initial global-history register state
-//                   - Saturating state transitions on branch outcomes
+//                   - History shifts on branch outcomes
 //                   - Enable gating and hold behavior
 //
 //  Author:       Viggo Wozniak
@@ -42,9 +42,9 @@ module ghr_tb();
     ghr u_DUT (
         .clk_i                          (clk),
         .reset_i                        (reset),
-        .stall_e_i                      (stall_e),
-        .branch_op_e_i                  (branch_op_e),
-        .pc_src_res_e_i                 (pc_src_res_e),
+        .stall_ex_i                     (stall_e),
+        .branch_op_ex_i                 (branch_op_e),
+        .pc_src_res_ex_i                (pc_src_res_e),
         .local_src_o                    (local_src)
     );
 

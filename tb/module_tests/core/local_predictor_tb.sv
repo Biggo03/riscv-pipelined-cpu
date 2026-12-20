@@ -5,110 +5,56 @@
 //==============================================================//
 //  Module:       local_predictor_tb
 //  File:         local_predictor_tb.sv
-//  Description:  Testbench for the local_predictor module.
-//
-//                 This testbench verifies:
-//                   - Initial predictor state
-//                   - Saturating counter updates on branch outcomes
-//                   - Enable gating and reset behavior
+//  Description:  Checks each saturating counter transition for
+//                taken and not-taken branch outcomes.
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
-//
-//  Parameters:   None.
-//
-//  Notes:        Tracks expected predictor state explicitly in localparams.
 //==============================================================//
-module local_predictor_tb();
+module local_predictor_tb;
+    localparam logic [1:0] SU = 2'b00;
+    localparam logic [1:0] WU = 2'b01;
+    localparam logic [1:0] WT = 2'b10;
+    localparam logic [1:0] ST = 2'b11;
 
-    localparam ST = 2'b11;
-    localparam WT = 2'b10;
-    localparam WU = 2'b01;
-    localparam SU = 2'b00;
+    logic [1:0] present_pred_state;
+    logic       pc_src_res_ex;
+    logic [1:0] next_pred_state;
+    int error_cnt = 0;
 
-    logic       clk;
-    logic       reset;
-    logic       pc_src_res_e;
-    logic       enable;
-    logic       pc_src_pred;
-    logic [1:0] PCSrcPredExp;
-
-    int error_cnt;
-
-    local_predictor u_DUT (
-        .clk_i                          (clk),
-        .reset_i                        (reset),
-        .pc_src_res_e_i                 (pc_src_res_e),
-        .enable_i                       (enable),
-        .pc_src_pred_o                  (pc_src_pred)
+    local_predictor u_local_predictor (
+        .present_pred_state_i (present_pred_state),
+        .pc_src_res_ex_i      (pc_src_res_ex),
+        .next_pred_state_o    (next_pred_state)
     );
 
-    always begin
-        clk = ~clk; #5;
-    end
-
+    task automatic check_transition(
+        input logic [1:0] current,
+        input logic       taken,
+        input logic [1:0] expected
+    );
+        present_pred_state = current;
+        pc_src_res_ex = taken;
+        #1;
+        `CHECK(next_pred_state === expected,
+               "Incorrect next state from %b with taken=%b", current, taken)
+    endtask
 
     initial begin
-
         dump_setup;
-        error_cnt = 0;
 
-        clk = 0; reset = 1; pc_src_res_e = 0; enable = 0; PCSrcPredExp = WU;
-
-        #10;
-
-        reset = 0;
-
-        #10;
-
-        `CHECK(pc_src_pred === 0, "[%t] Initialization Failed", $time)
-
-        #10;
-
-        enable = 1;
-
-         //Check switching states works correctly
-        for (int i = 0; i < 32; i = i + 1) begin
-            `CHECK(pc_src_pred === PCSrcPredExp[1], "[%t] State change error", $time)
-
-            if (i % 4 == 0) begin
-                pc_src_res_e = ~pc_src_res_e;
-            end
-
-            #10;
-
-            //Change expected after assertion, as transition occurs on next clock edge
-            if (pc_src_res_e == 1 && PCSrcPredExp < 3) PCSrcPredExp = PCSrcPredExp + 1;
-            else if (pc_src_res_e == 0 && PCSrcPredExp > 0) PCSrcPredExp = PCSrcPredExp - 1;
-
-        end
-
-        enable = 0;
-
-        for (int i = 0; i < 32; i = i + 1) begin
-            if (i % 4 == 0) begin
-                pc_src_res_e = ~pc_src_res_e;
-            end
-
-            #10;
-
-            `CHECK(pc_src_pred === PCSrcPredExp, "[%t] enable Error", $time)
-        end
-
-        enable = 1; reset = 1;
-
-        #50;
-
-        `CHECK(pc_src_pred === 0, "[%t] Taken reset failed", $time)
+        check_transition(SU, 1'b0, SU);
+        check_transition(SU, 1'b1, WU);
+        check_transition(WU, 1'b0, SU);
+        check_transition(WU, 1'b1, WT);
+        check_transition(WT, 1'b0, WU);
+        check_transition(WT, 1'b1, ST);
+        check_transition(ST, 1'b0, WT);
+        check_transition(ST, 1'b1, ST);
 
         if (error_cnt == 0) $display("TEST PASSED");
-        else $display("TEST FAILED");
+        else                $display("TEST FAILED (%0d errors)", error_cnt);
         $finish;
-
     end
-
-
-
-
 endmodule
