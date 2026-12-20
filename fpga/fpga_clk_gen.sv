@@ -10,8 +10,8 @@ module fpga_clk_gen (
         .clk_in1 (ref_clk_i),
         .reset   (reset_i),
 
-        clk_out1 (sys_clk_o),
-        locked   (sys_clk_lock_o)
+        .clk_out1 (sys_clk_o),
+        .locked   (sys_clk_lock_o)
     );
 
 endmodule
