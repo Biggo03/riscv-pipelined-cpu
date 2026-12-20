@@ -9,8 +9,7 @@
 //  Project:      RISC-V Processor
 //  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
 //
-//  Parameters:   SYS_RST_CYCLES - system clock cycles to hold reset
-//                                 after the synchronized request clears
+//  Parameters:   SYS_RST_CYCLES - system clock cycles to hold reset after the synchronized request clears
 //
 //  Notes:        Reset asserts asynchronously and releases on sys_clk_i.
 //==============================================================//
@@ -28,10 +27,13 @@ module fpga_sys_reset_ctlr #(
 );
 
     localparam int sys_rst_cntr_w = (SYS_RST_CYCLES > 1) ? $clog2(SYS_RST_CYCLES) : 1;
+
     localparam int reset_sync_stages = 2;
+    localparam int bit_sync_stages   = 2;
 
     logic sys_reset_r = 1'b1;
     logic sys_reset_nxt;
+    logic sys_reset_s2r;
 
     logic reset_req;
     logic reset_req_s2r;
@@ -87,6 +89,7 @@ module fpga_sys_reset_ctlr #(
             STEADY: begin
                 // async reset handles transition
                 sys_fsm_nxt_st = STEADY;
+                sys_rest_nxt = 1'b0;
             end
 
             default: begin
@@ -97,6 +100,15 @@ module fpga_sys_reset_ctlr #(
         sys_reset_nxt = (sys_fsm_nxt_st == RESET);
     end
 
-    assign sys_reset_o = sys_reset_r;
+    bit_sync #(
+        .SYNC_STAGES(bit_sync_stages),
+        .INIT_VAL(1'b1)
+    ) u_lock_lost_sync (
+        .clk_i       (syc_clk_i),
+        .async_bit_i (sys_reset_r),
+        .sync_bit_o  (sys_reset_s2r)
+    );
+
+    assign sys_reset_o = sys_reset_s2r;
 
 endmodule
