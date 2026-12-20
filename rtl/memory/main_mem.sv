@@ -51,16 +51,6 @@ module main_mem #(
     output logic                    rvalid_b_o
 );
 
-    localparam int bytes_per_entry = DATA_W/8;
-    localparam int mem_depth       = MEM_SIZE/bytes_per_entry;
-
-    (* ram_style = "block" *)
-    logic [DATA_W-1:0] mem_array [0:mem_depth-1];
-
-`ifdef MAIN_MEM_HEX
-    initial $readmemh(`MAIN_MEM_HEX, mem_array);
-`endif
-
     // Read-valid logic
     always_ff @(posedge clk_i) begin
         if (reset_i) begin
@@ -72,54 +62,27 @@ module main_mem #(
         end
     end
 
-    // ----- Port A -----
+    // BRAM instantiation
+    main_mem_bram #(
+        .MEM_SIZE                       (MEM_SIZE),
+        .DATA_W                         (DATA_W)
+    ) u_main_mem_bram (
+        // Clock & reset
+        .clk_i                          (clk_i),
+        .reset_i                        (reset_i),
 
-    // Byte-enabled write logic
-    generate
-        for (genvar i = 0; i < bytes_per_entry; i++) begin : gen_write_a
-            always @(posedge clk_i) begin
-                if (en_a_i) begin
-                    if (byte_we_a_i[i]) begin
-                        mem_array[addr_a_i][i*8 +: 8]
-                            <= wdata_a_i[i*8 +: 8];
-                    end
-                end
-            end
-        end
-    endgenerate
+        // Port A
+        .en_a_i                         (en_a_i),
+        .addr_a_i                       (addr_a_i),
+        .byte_we_a_i                    (byte_we_a_i),
+        .wdata_a_i                      (wdata_a_i),
+        .rdata_a_o                      (rdata_a_o),
 
-    // Synchronous read logic
-    always @(posedge clk_i) begin
-        if (en_a_i) begin
-            if (~|byte_we_a_i) begin
-                rdata_a_o <= mem_array[addr_a_i];
-            end
-        end
-    end
-
-    // ----- Port B -----
-
-    // Byte-enabled write logic
-    generate
-        for (genvar i = 0; i < bytes_per_entry; i++) begin : gen_write_b
-            always @(posedge clk_i) begin
-                if (en_b_i) begin
-                    if (byte_we_b_i[i]) begin
-                        mem_array[addr_b_i][i*8 +: 8]
-                            <= wdata_b_i[i*8 +: 8];
-                    end
-                end
-            end
-        end
-    endgenerate
-
-    // Synchronous read logic
-    always @(posedge clk_i) begin
-        if (en_b_i) begin
-            if (~|byte_we_b_i) begin
-                rdata_b_o <= mem_array[addr_b_i];
-            end
-        end
-    end
-
+        // Unused port B
+        .en_b_i                         (en_b_i),
+        .addr_b_i                       (addr_b_i),
+        .byte_we_b_i                    (byte_we_b_i),
+        .wdata_b_i                      (wdata_b_i),
+        .rdata_b_o                      (rdata_b_o)
+    );
 endmodule

@@ -89,7 +89,6 @@ module fpga_sys_reset_ctlr #(
             STEADY: begin
                 // async reset handles transition
                 sys_fsm_nxt_st = STEADY;
-                sys_rest_nxt = 1'b0;
             end
 
             default: begin
@@ -103,8 +102,8 @@ module fpga_sys_reset_ctlr #(
     bit_sync #(
         .SYNC_STAGES(bit_sync_stages),
         .INIT_VAL(1'b1)
-    ) u_lock_lost_sync (
-        .clk_i       (syc_clk_i),
+    ) u_sys_reset_sync (
+        .clk_i       (sys_clk_i),
         .async_bit_i (sys_reset_r),
         .sync_bit_o  (sys_reset_s2r)
     );
