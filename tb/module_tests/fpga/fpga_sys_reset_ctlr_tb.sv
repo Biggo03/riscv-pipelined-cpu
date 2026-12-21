@@ -14,6 +14,8 @@
 module fpga_sys_reset_ctlr_tb;
     localparam int SYS_RST_CYCLES = 3;
     localparam int RESET_SYNC_STAGES = 2;
+    localparam int OUTPUT_SYNC_STAGES = 2;
+    localparam int RESET_RELEASE_CYCLES = RESET_SYNC_STAGES + SYS_RST_CYCLES + OUTPUT_SYNC_STAGES;
 
     logic sys_clk = 1'b0;
     logic reset_btn = 1'b0;
@@ -34,13 +36,27 @@ module fpga_sys_reset_ctlr_tb;
 
     always #5 sys_clk = ~sys_clk;
 
-    // Called after the last reset request clears and before the next rising edge.
-    task automatic check_reset_release;
-        repeat (RESET_SYNC_STAGES + SYS_RST_CYCLES - 1) begin
-            @(negedge sys_clk);
-            `CHECK(sys_reset === 1'b1, "System reset released before the hold interval ended")
+    task automatic check_reset_assertion;
+        `CHECK(sys_reset === 1'b0, "System reset asserted between clock edges")
+        repeat (OUTPUT_SYNC_STAGES - 1) begin
+            @(posedge sys_clk);
+            #1;
+            `CHECK(sys_reset === 1'b0, "System reset asserted before the output synchronizer settled")
         end
-        @(negedge sys_clk);
+        @(posedge sys_clk);
+        #1;
+        `CHECK(sys_reset === 1'b1, "System reset did not assert after output synchronization")
+    endtask
+
+    // Count from request deassertion, including edges already checked for a short pulse.
+    task automatic check_reset_release(input int elapsed_cycles = 0);
+        repeat (RESET_RELEASE_CYCLES - elapsed_cycles - 1) begin
+            @(posedge sys_clk);
+            #1;
+            `CHECK(sys_reset === 1'b1, "System reset released before synchronization and hold completed")
+        end
+        @(posedge sys_clk);
+        #1;
         `CHECK(sys_reset === 1'b0, "System reset did not release after synchronization and hold")
     endtask
 
@@ -54,7 +70,7 @@ module fpga_sys_reset_ctlr_tb;
             `CHECK(sys_reset === 1'b1, "System reset released during startup without a ready clock")
         end
         lock_lost = 1'b0;
-        repeat (RESET_SYNC_STAGES + SYS_RST_CYCLES) begin
+        repeat (RESET_RELEASE_CYCLES) begin
             @(negedge sys_clk);
             `CHECK(sys_reset === 1'b1, "Clearing lock loss released reset while the clock was unready")
         end
@@ -64,7 +80,7 @@ module fpga_sys_reset_ctlr_tb;
         // Keep readiness high to isolate the lock-loss input.
         #1 lock_lost = 1'b1;
         #1;
-        `CHECK(sys_reset === 1'b1, "Sustained lock loss did not assert reset asynchronously")
+        check_reset_assertion();
         repeat (8) begin
             @(negedge sys_clk);
             `CHECK(sys_reset === 1'b1, "System reset released during sustained lock loss")
@@ -73,17 +89,19 @@ module fpga_sys_reset_ctlr_tb;
         check_reset_release();
 
         // The complete loss pulse fits between two rising system-clock edges.
+        @(negedge sys_clk);
         #1 lock_lost = 1'b1;
         #1;
-        `CHECK(sys_reset === 1'b1, "Short lock loss did not assert reset before the next clock edge")
+        `CHECK(sys_reset === 1'b0, "Short lock loss asserted system reset between clock edges")
         #1 lock_lost = 1'b0;
         #1;
-        `CHECK(sys_reset === 1'b1, "System reset dropped immediately after a short lock loss")
-        check_reset_release();
+        check_reset_assertion();
+        check_reset_release(OUTPUT_SYNC_STAGES);
 
+        @(negedge sys_clk);
         #1 reset_btn = 1'b1;
         #1;
-        `CHECK(sys_reset === 1'b1, "Button did not assert reset asynchronously")
+        check_reset_assertion();
         @(negedge sys_clk);
         reset_btn = 1'b0;
         check_reset_release();

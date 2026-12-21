@@ -14,6 +14,8 @@
 module fpga_reset_ctlr_tb;
     localparam int SYS_RST_CYCLES = 8;
     localparam int RESET_SYNC_STAGES = 2;
+    localparam int OUTPUT_SYNC_STAGES = 2;
+    localparam int RESET_RELEASE_CYCLES = RESET_SYNC_STAGES + SYS_RST_CYCLES + OUTPUT_SYNC_STAGES;
 
     logic ref_clk = 1'b0;
     logic sys_clk = 1'b0;
@@ -36,8 +38,7 @@ module fpga_reset_ctlr_tb;
     always #4 sys_clk = ~sys_clk;
 
     task automatic check_reset_release;
-        // Sample after the rising edge where both reset paths settle.
-        repeat (RESET_SYNC_STAGES + SYS_RST_CYCLES - 1) begin
+        repeat (RESET_RELEASE_CYCLES - 1) begin
             @(posedge sys_clk);
             #1;
             `CHECK(sys_reset === 1'b1 && clk_reset === 1'b0,
@@ -46,7 +47,7 @@ module fpga_reset_ctlr_tb;
         @(posedge sys_clk);
         #1;
         `CHECK(sys_reset === 1'b0 && clk_reset === 1'b0,
-               "System reset did not release after the hold interval")
+               "System reset did not release after synchronization and hold")
     endtask
 
     initial begin
@@ -67,6 +68,14 @@ module fpga_reset_ctlr_tb;
 
         @(negedge sys_clk);
         #1 reset_btn = 1'b1;
+        #1;
+        `CHECK(sys_reset === 1'b0, "Button asserted system reset between clock edges")
+        repeat (OUTPUT_SYNC_STAGES - 1) begin
+            @(posedge sys_clk);
+            #1;
+            `CHECK(sys_reset === 1'b0, "System reset asserted before the output synchronizer settled")
+        end
+        @(posedge sys_clk);
         #1;
         `CHECK(sys_reset === 1'b1 && clk_reset === 1'b0 &&
                u_fpga_reset_ctlr.sys_clk_ready === 1'b1,
