@@ -14,7 +14,7 @@ The processor currently includes:
 - Bare-metal C and assembly program support
 - Cycle-accurate performance monitoring
 - Python-based regression and test automation
-- FPGA-oriented, synthesizable RTL
+- Hardware-validated on a Zybo Z7-10 FPGA
 
 The RTL and testbench are the source of truth for detailed implementation behavior. Documentation is intentionally kept focused on workflows, interfaces, and non-obvious project conventions.
 

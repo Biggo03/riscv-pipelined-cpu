@@ -1,3 +1,20 @@
+`timescale 1ns / 1ps
+//==============================================================//
+//  Module:       fpga_top
+//  File:         fpga_top.sv
+//  Description:  Integrates the RISC-V processor with FPGA clock,
+//                reset, and status LED logic.
+//
+//  Author:       Viggo Wozniak
+//  Project:      RISC-V Processor
+//  Repository:   https://github.com/Biggo03/RISC-V-Pipelined
+//
+//  Parameters:   N/A
+//
+//  Notes:        The board reference clock feeds the clock generator.
+//                The user reset input is active high.
+//==============================================================//
+
 module fpga_top(
     input  logic       ref_clk_i,
     input  logic       user_reset_i,

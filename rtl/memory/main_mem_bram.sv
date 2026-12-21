@@ -1,8 +1,9 @@
 `timescale 1ns / 1ps
 //==============================================================//
-//  Module:       main_mem
-//  File:         main_mem.sv
-//  Description:  Dual-port synchronous memory with byte write enables
+//  Module:       main_mem_bram
+//  File:         main_mem_bram.sv
+//  Description:  Inferred dual-port block RAM with synchronous reads
+//                and byte write enables on a shared clock.
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
@@ -12,8 +13,9 @@
 //                DATA_W       - entry width in bits
 //
 //  Notes:        Optionally loads entry-width words from `MAIN_MEM_HEX.
+//                Each port holds its read output during writes (NO_CHANGE).
+//                Reset and read-valid logic reside in main_mem.
 //                Provides no collision detection or arbitration.
-//                Implements NO_CHANGE read-during-write behaviour.
 //
 //  Constraints:
 //    - DATA_W must be a positive multiple of 8.
@@ -21,7 +23,6 @@
 //    - MEM_SIZE must be evenly divisible by bytes_per_entry.
 //    - Memory depth (mem_depth) must be greater than one.
 //    - Each enabled port's address must be less than mem_depth.
-//    - Both port enables must be deasserted during reset.
 //    - Simultaneous accesses to the same entry involving a write
 //      are unsupported.
 //==============================================================//
@@ -32,7 +33,6 @@ module main_mem_bram #(
     localparam int ENTRY_ADDR_W = $clog2(MEM_SIZE/(DATA_W/8))
 ) (
     input  logic                    clk_i,
-    input  logic                    reset_i,
 
     // Port A interface
     input  logic                    en_a_i,

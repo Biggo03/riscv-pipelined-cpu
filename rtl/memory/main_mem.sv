@@ -2,7 +2,7 @@
 //==============================================================//
 //  Module:       main_mem
 //  File:         main_mem.sv
-//  Description:  Dual-port synchronous memory with byte write enables
+//  Description:  Wraps main_mem_bram and registers read-valid for each port.
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
@@ -11,19 +11,10 @@
 //  Parameters:   MEM_SIZE     - memory capacity in bytes
 //                DATA_W       - entry width in bits
 //
-//  Notes:        Optionally loads entry-width words from `MAIN_MEM_HEX.
-//                Provides no collision detection or arbitration.
-//                Implements NO_CHANGE read-during-write behaviour.
-//
-//  Constraints:
-//    - DATA_W must be a positive multiple of 8.
-//    - MEM_SIZE is intended to be a power of two.
-//    - MEM_SIZE must be evenly divisible by bytes_per_entry.
-//    - Memory depth (mem_depth) must be greater than one.
-//    - Each enabled port's address must be less than mem_depth.
-//    - Both port enables must be deasserted during reset.
-//    - Simultaneous accesses to the same entry involving a write
-//      are unsupported.
+//  Notes:        Read-valid aligns with the synchronous BRAM read data.
+//                reset_i synchronously clears both read-valid outputs.
+//                The caller must deassert both port enables during reset.
+//                Memory geometry and access constraints are in main_mem_bram.sv.
 //==============================================================//
 
 module main_mem #(
@@ -69,7 +60,6 @@ module main_mem #(
     ) u_main_mem_bram (
         // Clock & reset
         .clk_i                          (clk_i),
-        .reset_i                        (reset_i),
 
         // Port A
         .en_a_i                         (en_a_i),
@@ -78,7 +68,7 @@ module main_mem #(
         .wdata_a_i                      (wdata_a_i),
         .rdata_a_o                      (rdata_a_o),
 
-        // Unused port B
+        // port B
         .en_b_i                         (en_b_i),
         .addr_b_i                       (addr_b_i),
         .byte_we_b_i                    (byte_we_b_i),

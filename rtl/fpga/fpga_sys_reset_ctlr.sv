@@ -11,7 +11,10 @@
 //
 //  Parameters:   SYS_RST_CYCLES - system clock cycles to hold reset after the synchronized request clears
 //
-//  Notes:        Reset asserts asynchronously and releases on sys_clk_i.
+//  Notes:        Internal reset sys_reset_r asserts asynchronously and
+//                releases on a rising edge of sys_clk_i after the hold.
+//                External reset sys_reset_o starts asserted. Its assertion
+//                and release pass through a two-stage sys_clk_i synchronizer.
 //==============================================================//
 
 module fpga_sys_reset_ctlr #(
