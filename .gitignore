@@ -1,4 +1,5 @@
 # Vivado specific
+/build/fpga/
 *.log
 *.jou
 *.str

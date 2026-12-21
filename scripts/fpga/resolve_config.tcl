@@ -6,6 +6,7 @@ source [file join $fpga_script_dir config.tcl]
 # The optional list uses Vivado syntax, e.g. {DEBUG MEM_DATA_W=128}.
 proc resolve_config {config repo_root {macros {}}} {
     validate_fpga_config $config
+    dict set config output_dir [resolve_output_dir $repo_root [dict get $config output_dir]]
     set overrides [index_macros $macros]
     set i_cache [dict get $config i_cache]
     if {[dict exists $overrides NO_ICACHE]} {
@@ -27,6 +28,17 @@ proc resolve_config {config repo_root {macros {}}} {
     dict set config repo_root $repo_root
     dict set config verilog_define [dict values [dict merge $defaults $overrides]]
     return $config
+}
+
+proc resolve_output_dir {base path} {
+    if {[string trim $path] eq ""} {
+        error "output_dir must not be empty"
+    }
+    set path [file normalize [file join $base $path]]
+    if {[file exists $path] && ![file isdirectory $path]} {
+        error "Output path is not a directory: $path"
+    }
+    return $path
 }
 
 # Keep each complete definition so flags, empty values and embedded '=' survive.
