@@ -25,7 +25,7 @@ proc setup_project {config} {
         error "Missing RTL include directory $include_dir"
     }
 
-    create_project riscv [dict get $config output_dir] -part [dict get $config part]
+    create_project riscv [file join [dict get $config output_dir] project] -part [dict get $config part]
     add_files -fileset sources_1 $rtl_files
     add_files -fileset constrs_1 $constraints
 

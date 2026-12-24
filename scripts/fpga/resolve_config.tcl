@@ -52,6 +52,14 @@ proc index_macros {macros} {
 }
 
 proc validate_fpga_config {config} {
+    foreach stage {synth impl} {
+        if {[string trim [dict get $config $stage run_name]] eq ""} {
+            error "$stage run_name must not be empty"
+        }
+    }
+    if {[dict get $config synth run_name] eq [dict get $config impl run_name]} {
+        error "Synthesis and implementation run names must differ"
+    }
     foreach key {top_module part test_program} {
         if {[string trim [dict get $config $key]] eq ""} {
             error "$key must not be empty"
@@ -62,9 +70,6 @@ proc validate_fpga_config {config} {
         if {![string is double -strict $freq] || !($freq > 0 && $freq < Inf)} {
             error "$key must be a positive frequency in MHz"
         }
-    }
-    if {[dict get $config target_stage] ni {synth impl bitstream program}} {
-        error "target_stage must be synth, impl, bitstream, or program"
     }
     if {![string is boolean -strict [dict get $config i_cache]]} {
         error "i_cache must be a boolean"
