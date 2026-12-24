@@ -7,7 +7,7 @@ proc fpga_source_files {dir patterns} {
     return [lsort $files]
 }
 
-proc setup_project {config} {
+proc project_sources {config} {
     set root [dict get $config repo_root]
     set rtl_dir [file join $root rtl]
     set constraints_dir [file join $root scripts fpga constraints]
@@ -25,12 +25,45 @@ proc setup_project {config} {
         error "Missing RTL include directory $include_dir"
     }
 
-    create_project riscv [file join [dict get $config output_dir] project] -part [dict get $config part]
-    add_files -fileset sources_1 $rtl_files
-    add_files -fileset constrs_1 $constraints
+    return [dict create sources_1 $rtl_files constrs_1 $constraints include_dir $include_dir]
+}
+
+proc setup_project {config {files {}}} {
+    if {$files eq ""} {set files [project_sources $config]}
+    set dir [file join [dict get $config output_dir] project]
+    create_project -force riscv $dir -part [dict get $config part]
+    sync_project_sources $config $files
+}
+
+# Synchronize only direct RTL and XDC sources. Vivado owns the generated IP files.
+proc sync_project_sources {config files} {
+    foreach set_name {sources_1 constrs_1} {
+        set existing {}
+        foreach obj [get_files -quiet -norecurse -of_objects [get_filesets $set_name]] {
+            set path [get_property NAME $obj]
+            if {[file extension $path] in {.sv .v .xdc}} {
+                lappend existing $path
+            }
+        }
+        set wanted [dict get $files $set_name]
+        foreach path $existing {
+            if {$path ni $wanted} {
+                remove_files -fileset $set_name [list $path]
+            }
+        }
+        set added {}
+        foreach path $wanted {
+            if {$path ni $existing} {
+                lappend added $path
+            }
+        }
+        if {[llength $added]} {
+            add_files -fileset $set_name $added
+        }
+    }
 
     set sources [get_filesets sources_1]
-    set_property include_dirs [list $include_dir] $sources
+    set_property include_dirs [list [dict get $files include_dir]] $sources
     set_property verilog_define [dict get $config verilog_define] $sources
     set_property top [dict get $config top_module] $sources
     update_compile_order -fileset sources_1

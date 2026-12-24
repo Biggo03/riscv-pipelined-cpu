@@ -1,10 +1,18 @@
-# Return timing closure separately from run failures so reports survive violations.
 proc run_impl {config} {
     set name [dict get $config impl run_name]
     set parent [dict get $config synth run_name]
-    set default_run [get_runs impl_1]
-    create_run $name -parent_run $parent -flow [get_property FLOW $default_run] \
-        -strategy [get_property STRATEGY $default_run] -constrset constrs_1
+    set existing [get_runs -quiet $name]
+    if {[llength $existing] && [get_property PARENT $existing] ne $parent} {
+        delete_runs $existing
+        set existing {}
+    }
+    if {[llength $existing]} {
+        reset_run $existing
+    } else {
+        set default_run [get_runs impl_1]
+        create_run $name -parent_run $parent -flow [get_property FLOW $default_run] \
+            -strategy [get_property STRATEGY $default_run] -constrset constrs_1
+    }
     current_run -implementation [get_runs $name]
     launch_runs $name -to_step route_design
     wait_on_run $name
@@ -14,10 +22,6 @@ proc run_impl {config} {
     if {![string match "route_design Complete*" $status]} {
         error "Implementation run '$name' failed with status '$status'"
     }
-
-    open_run $name
-    write_impl_reports [file join [dict get $config output_dir] reports impl]
-    return [impl_timing_met $run]
 }
 
 proc write_impl_reports {dir} {

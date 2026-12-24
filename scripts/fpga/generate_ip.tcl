@@ -7,8 +7,12 @@ proc generate_ip {config} {
 proc generate_clock_wizard {config} {
     # Match the instance and port names in rtl/fpga/fpga_clk_gen.sv.
     set module_name clk_wiz_0
-    create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 \
-        -module_name $module_name
+    if {![llength [get_ips -quiet $module_name]]} {
+        create_ip -name clk_wiz -vendor xilinx.com -library ip -version 6.0 \
+            -module_name $module_name
+    } else {
+        reset_target all [get_ips $module_name]
+    }
     set ip [get_ips $module_name]
 
     # FDBK_AUTO selects automatic on-chip feedback.

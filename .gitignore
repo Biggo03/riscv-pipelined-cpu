@@ -1,5 +1,8 @@
 # Vivado specific
 /build/fpga/
+build_manifest.tcl.tmp.*
+**/build_manifest.tcl
+!scripts/fpga/build_manifest.tcl
 *.log
 *.jou
 *.str

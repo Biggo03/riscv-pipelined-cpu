@@ -1,4 +1,4 @@
-# Builds default to synth. Only -program writes hardware.
+# Builds default to synth. Use -force to rebuild. Only -program writes hardware.
 # vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -target_stage impl -o DIR
 # vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -program
 # vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -program -bit FILE.bit
@@ -10,7 +10,7 @@ proc parse_flow_args {argv} {
             error "Duplicate option '$flag'"
         }
         switch -- $flag {
-            -program { dict set options -program 1 }
+            -force - -program { dict set options $flag 1 }
             -target_stage {
                 set stage [lindex $argv [incr i]]
                 if {$stage ni {synth impl bitstream}} {
@@ -25,15 +25,15 @@ proc parse_flow_args {argv} {
                 }
                 dict set options $flag $value
             }
-            default { error "Unknown option '$flag'. Use -target_stage STAGE, -program, -o DIR or -bit FILE.bit" }
+            default { error "Unknown option '$flag'. Use -force, -target_stage STAGE, -program, -o DIR or -bit FILE.bit" }
         }
     }
     if {[dict exists $options -bit]} {
         if {![dict exists $options -program]} {
             error "-bit requires explicit -program"
         }
-        if {[dict exists $options -o] || [dict exists $options -target_stage]} {
-            error "-o and -target_stage cannot be used with an existing bitstream"
+        if {[dict exists $options -force] || [dict exists $options -o] || [dict exists $options -target_stage]} {
+            error "-force, -o and -target_stage cannot be used with an existing bitstream"
         }
     } elseif {[dict exists $options -program]} {
         if {[dict exists $options -target_stage] && [dict get $options -target_stage] ne "bitstream"} {
@@ -64,28 +64,10 @@ if {[dict exists $flow_options -bit]} {
     file mkdir $output_dir
     puts "FPGA output directory: $output_dir"
 
-    source [file join $fpga_script_dir setup_project.tcl]
-    setup_project $fpga_config
-
-    source [file join $fpga_script_dir generate_ip.tcl]
-    generate_ip $fpga_config
-
-    source [file join $fpga_script_dir reports.tcl]
-    source [file join $fpga_script_dir run_synth.tcl]
-    run_synth $fpga_config
-
-    if {$target_stage ne "synth"} {
-        source [file join $fpga_script_dir run_impl.tcl]
-        if {![run_impl $fpga_config]} {
-            error "Implementation completed but timing failed. Stopping before bitstream generation."
-        }
+    foreach script {setup_project generate_ip reports run_synth run_impl run_bitstream build_manifest} {
+        source [file join $fpga_script_dir $script.tcl]
     }
-
-    if {$target_stage eq "bitstream"} {
-        source [file join $fpga_script_dir run_bitstream.tcl]
-        set bitstream_path [run_bitstream $fpga_config]
-        puts "FPGA bitstream: $bitstream_path"
-    }
+    set bitstream_path [build_fpga $fpga_config $target_stage [dict exists $flow_options -force]]
 }
 
 if {$program_requested} {
