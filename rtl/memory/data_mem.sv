@@ -34,11 +34,14 @@ module data_mem #(
 
     assign addr = {4'h0, A[27:0]};
 
-    (* ram_style = "distributed" *) logic [31:0] RAM[4095:0];
+    (* ram_style = "distributed" *)
+    logic [31:0] RAM[4095:0];
 
+`ifdef DATA_HEX_FILE
     initial begin
         $readmemh(`DATA_HEX_FILE, RAM);
     end
+`endif
 
     always @(posedge clk_i) begin
 
