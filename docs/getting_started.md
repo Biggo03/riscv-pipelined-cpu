@@ -2,7 +2,7 @@
 
 1. Requirements
    - Python 3
-   - Python packages from requirements.txt
+   - Python packages from [scripts/requirements.txt](../scripts/requirements.txt)
    - Icarus Verilog >= 13
    - RISC-V GNU toolchain supporting rv32i_zicsr / ilp32
    - make
@@ -10,10 +10,13 @@
    - GTKWave optional
    - Vivado optional for FPGA work
 
-2. Python setup
+2. Set up Python from the repository root.
+
+   ```sh
    python3 -m venv .venv
    source .venv/bin/activate
-   pip install -r requirements.txt
+   python -m pip install -r scripts/requirements.txt
+   ```
 
 3. Build [bare-metal processor software](../sw/README.md) in `sw/`.
 
