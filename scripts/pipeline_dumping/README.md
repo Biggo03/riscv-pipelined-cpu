@@ -43,7 +43,7 @@ python post_process_dump.py [-h] [--macro_file MACRO_FILE] [-p PIPELINE_STAGES .
 **Options:**
 
 - `--macro_file, -m`
-  Macro file for mapping values (default: `../../common/include/control_macros.sv`)
+  Macro file for mapping values (default: `../../include/control_macros.sv`)
 - `--pipeline_stages, -p`
   Pipeline stages to include (default: all)
 - `--cycle_range, -c`

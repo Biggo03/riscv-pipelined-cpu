@@ -11,7 +11,7 @@ proc project_sources {config} {
     set root [dict get $config repo_root]
     set rtl_dir [file join $root rtl]
     set constraints_dir [file join $root scripts fpga constraints]
-    set include_dir [file join $root common includes]
+    set include_dir [file join $root include]
 
     set rtl_files [fpga_source_files $rtl_dir {*.sv *.v}]
     set constraints [fpga_source_files $constraints_dir {*.xdc}]

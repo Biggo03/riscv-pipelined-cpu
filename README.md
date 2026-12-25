@@ -22,7 +22,7 @@ The RTL and testbench are the source of truth for detailed implementation behavi
 
 - **rtl/** – `riscv_top.sv` and RTL organized under `core/`, `memory/`, `fpga/`, and `common/`
 - **tb/** – Subsystem directories under `module_tests/`, full-system tests under `system_test/`, and shared utilities under `common/`
-- **common/** – Shared RTL include files
+- **include/** – Shared RTL include files
 - **scripts/** – Host-side simulation, FPGA builds, code generation and debugging
 - **sw/** – Bare-metal processor software, platform startup, tests and benchmarks. Make generates images under `sw/build/`.
 - **docs/** – Active project documentation and roadmap

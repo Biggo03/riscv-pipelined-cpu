@@ -32,7 +32,7 @@ def parse_args():
         "--macro_file", "-m",
         type=str,
         default=argparse.SUPPRESS,
-        help="path to the file containing macros to map signal values to (default: ../../common/include/control_macros.sv)"
+        help="path to the file containing macros to map signal values to (default: ../../include/control_macros.sv)"
     )
 
     parser.add_argument(
@@ -197,7 +197,7 @@ def main():
 
     script_dir = os.path.dirname(os.path.abspath(__file__))
     if (not hasattr(args, "macro_file")):
-        macro_file = os.path.abspath(f"{script_dir}/../../common/includes/control_macros.sv")
+        macro_file = os.path.abspath(f"{script_dir}/../../include/control_macros.sv")
     else:
         macro_file = args.macro_file
 

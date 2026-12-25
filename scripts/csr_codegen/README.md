@@ -70,7 +70,7 @@ To run the flow using the default project structure:
     - Spreadsheet: `docs/spreadsheets/csr_spec.xlsx`
     - RTL Output: `rtl/core/csr_regfile.sv`
     - Testbench Output: `tb/module_tests/core/csr_regfile_tb.sv`
-    - Macro Output: `common/includes/csr_macros.sv`
+    - Macro Output: `include/csr_macros.sv`
     - C Define Output: `sw/platform/csr_defs.h`
 3. Executes `csr_codegen.py` with these paths.
 4. Copies all generated files into the local `./outputs/` directory for easy access.

@@ -57,7 +57,7 @@ cd ../scripts/test_driving
 ./test_driver.py -t branch_cache_stress_test -D MEM_DATA_W=128
 ```
 
-- `MEM_DATA_W` comes from the command line, then the test catalog, then [`configuration_macros.sv`](../../common/includes/configuration_macros.sv). The header supplies the 64-bit default and lists the supported widths.
+- `MEM_DATA_W` comes from the command line, then the test catalog, then [`configuration_macros.sv`](../../include/configuration_macros.sv). The header supplies the 64-bit default and lists the supported widths.
 - Cached tests use `<program>.main_mem.<width>.hex`. A missing image fails the test before compilation. Override it with `-D MAIN_MEM_HEX=/path/to/image.hex`. Relative paths resolve from the repository root.
 - `NO_ICACHE` uses `<program>.text.hex` directly. Data images are optional for assembly and required for C and CoreMark.
 - Override instruction and data images with `-D INSTR_HEX_FILE=path DATA_HEX_FILE=path`. CoreMark also needs the instruction image’s `.report_addr` sidecar.

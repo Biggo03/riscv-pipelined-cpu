@@ -19,7 +19,7 @@ Quick reference for compile-time macros that must be provided externally.
 
 ## Configuration Macros
 
-[`configuration_macros.sv`](../common/includes/configuration_macros.sv) defines
+[`configuration_macros.sv`](../include/configuration_macros.sv) defines
 overridable hardware defaults for the processor top level. The top level
 passes configuration to subordinate modules through parameters.
 
@@ -36,7 +36,7 @@ define lists the comma-separated values the driver accepts.
 
 Static macros are defined in:
 
-- [`common/includes/control_macros.sv`](../common/includes/control_macros.sv)
-- [`common/includes/instr_macros.sv`](../common/includes/instr_macros.sv)
-- [`common/includes/csr_macros.sv`](../common/includes/csr_macros.sv)
+- [`include/control_macros.sv`](../include/control_macros.sv)
+- [`include/instr_macros.sv`](../include/instr_macros.sv)
+- [`include/csr_macros.sv`](../include/csr_macros.sv)
 - [`tb/common/tb_macros.sv`](../tb/common/tb_macros.sv)

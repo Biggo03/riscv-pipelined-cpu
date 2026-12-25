@@ -181,7 +181,7 @@ def setup_paths(test_name, tb_file, top_out_dir):
 
     dir_paths["proj_dir"]        = PROJECT_DIR
     dir_paths["rtl_dir"]         = dir_paths["proj_dir"] / "rtl"
-    dir_paths["include_dir"]     = dir_paths["proj_dir"] / "common" / "includes"
+    dir_paths["include_dir"]     = dir_paths["proj_dir"] / "include"
     dir_paths["filelist_dir"]    = dir_paths["proj_dir"] / "filelists"
     dir_paths["tb_path"]         = dir_paths["proj_dir"] / "tb" / tb_file
     dir_paths["tb_include_dir"]  = dir_paths["proj_dir"].joinpath("tb", "common")
@@ -434,7 +434,7 @@ def run_test(test_name, test_info, defines, top_out_dir, result_info, configurat
 def run_all_tests(active_test_info, defines, top_out_dir, result_info):
 
     os.makedirs(top_out_dir, exist_ok=True)
-    configuration = load_configuration_macros(PROJECT_DIR / "common/includes/configuration_macros.sv")
+    configuration = load_configuration_macros(PROJECT_DIR / "include/configuration_macros.sv")
 
     for test_name, test_info in active_test_info.items():
         run_test(test_name, test_info, defines, top_out_dir, result_info, configuration)

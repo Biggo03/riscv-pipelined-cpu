@@ -113,7 +113,7 @@ proc resolve_mem_data_width {repo_root overrides} {
         return $width
     }
 
-    set header [open [file join $repo_root common includes configuration_macros.sv] r]
+    set header [open [file join $repo_root include configuration_macros.sv] r]
     set macros [read $header]
     close $header
     if {![regexp -line {^\s*`define\s+MEM_DATA_W\s+([0-9]+)\M} $macros -> width]} {
