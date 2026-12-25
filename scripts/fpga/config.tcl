@@ -7,7 +7,7 @@ set fpga_config [dict create \
     ref_clk_freq_mhz 125.0 \
     sys_clk_freq_mhz 50.0 \
     test_program     full_test_one \
-    i_cache          0 \
+    i_cache          1 \
     synth            [dict create run_name riscv_synth] \
     impl             [dict create run_name riscv_impl] \
 ]

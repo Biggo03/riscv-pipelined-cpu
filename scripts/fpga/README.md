@@ -4,6 +4,17 @@ Run the flow from the repository root with Vivado and GNU `sha256sum` on
 `PATH`. Set the board, clocks, program, cache and run names in
 [`config.tcl`](config.tcl).
 
+Run the complete build with [`run.sh`](run.sh). It stops at the bitstream
+unless you explicitly request programming.
+
+```sh
+./scripts/fpga/run.sh
+./scripts/fpga/run.sh -program
+```
+
+The executable forwards the options below to `run_flow.tcl`. Direct Vivado
+invocations default to synthesis.
+
 ```sh
 vivado -mode batch -source scripts/fpga/run_flow.tcl
 vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -target_stage impl
@@ -12,7 +23,7 @@ vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -target_stage bits
 
 | Option | Effect |
 | --- | --- |
-| `-target_stage synth\|impl\|bitstream` | Selects the last build stage. Defaults to `synth`. |
+| `-target_stage synth\|impl\|bitstream` | Selects the last build stage. |
 | `-o DIR` | Overrides the output directory relative to the working directory. The default is `build/fpga` under the repository root. |
 | `-force` | Recreates the Vivado project and rebuilds through the requested stage. |
 | `-program` | Builds or reuses a timing-checked bitstream and programs the device. |
