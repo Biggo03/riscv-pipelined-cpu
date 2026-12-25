@@ -10,7 +10,7 @@ proc parse_flow_args {argv} {
             error "Duplicate option '$flag'"
         }
         switch -- $flag {
-            -force - -program { dict set options $flag 1 }
+            -override_config - -force - -program { dict set options $flag 1 }
             -target_stage {
                 set stage [lindex $argv [incr i]]
                 if {$stage ni {synth impl bitstream}} {
@@ -18,22 +18,24 @@ proc parse_flow_args {argv} {
                 }
                 dict set options $flag $stage
             }
-            -o - -bit {
+            -config - -o - -bit {
                 set value [lindex $argv [incr i]]
                 if {[string trim $value] eq "" || [string match -* $value]} {
                     error "Expected a path after $flag"
                 }
                 dict set options $flag $value
             }
-            default { error "Unknown option '$flag'. Use -force, -target_stage STAGE, -program, -o DIR or -bit FILE.bit" }
+            default { error "Unknown option '$flag'. Use -config FILE, -override_config, -force, -target_stage STAGE, -program, -o DIR or -bit FILE.bit" }
         }
     }
     if {[dict exists $options -bit]} {
         if {![dict exists $options -program]} {
             error "-bit requires explicit -program"
         }
-        if {[dict exists $options -force] || [dict exists $options -o] || [dict exists $options -target_stage]} {
-            error "-force, -o and -target_stage cannot be used with an existing bitstream"
+        foreach flag {-override_config -force -o -target_stage} {
+            if {[dict exists $options $flag]} {
+                error "$flag cannot be used with an existing bitstream"
+            }
         }
     } elseif {[dict exists $options -program]} {
         if {[dict exists $options -target_stage] && [dict get $options -target_stage] ne "bitstream"} {
@@ -50,24 +52,23 @@ set fpga_script_dir [file dirname [file normalize [info script]]]
 set flow_options [parse_flow_args $argv]
 set program_requested [dict exists $flow_options -program]
 
+source [file join $fpga_script_dir resolve_config.tcl]
+set config_path [file join $fpga_script_dir config.tcl]
+if {[dict exists $flow_options -config]} {
+    set config_path [file normalize [dict get $flow_options -config]]
+}
+
 if {[dict exists $flow_options -bit]} {
-    source [file join $fpga_script_dir config.tcl]
+    set fpga_config [read_fpga_config $config_path]
     set bitstream_path [dict get $flow_options -bit]
 } else {
-    source [file join $fpga_script_dir resolve_config.tcl]
-    set target_stage [dict get $flow_options -target_stage]
-    if {[dict exists $flow_options -o]} {
-        dict set fpga_config output_dir [resolve_output_dir [pwd] [dict get $flow_options -o]]
-    }
-
-    set output_dir [dict get $fpga_config output_dir]
-    file mkdir $output_dir
-    puts "FPGA output directory: $output_dir"
-
     foreach script {setup_project generate_ip reports run_synth run_impl run_bitstream build_manifest} {
         source [file join $fpga_script_dir $script.tcl]
     }
-    set bitstream_path [build_fpga $fpga_config $target_stage [dict exists $flow_options -force]]
+    set repo_root [file normalize [file join $fpga_script_dir ../..]]
+    lassign [load_build_config $flow_options $config_path $repo_root] fpga_config state
+    set target_stage [dict get $flow_options -target_stage]
+    set bitstream_path [build_fpga $fpga_config $target_stage [dict exists $flow_options -force] $state]
 }
 
 if {$program_requested} {

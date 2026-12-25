@@ -1,5 +1,5 @@
 # The manifest is a Tcl dictionary, never sourced as executable code.
-proc read_manifest {path} {
+proc read_manifest {path {override 0}} {
     if {[file isfile $path]} {
         set f [open $path r]
         try {
@@ -7,12 +7,15 @@ proc read_manifest {path} {
         } finally {
             close $f
         }
-        if {![catch {dict get $state version} version] && $version eq "1"} {
+        if {![catch {dict size [dict get $state config]}]} {
             return $state
         }
-        puts "Ignoring invalid or incompatible build manifest"
+        if {!$override} {
+            error "Invalid manifest '$path'. Use -override_config to initialize from a configuration file."
+        }
+        puts "Ignoring invalid build manifest"
     }
-    return [dict create version 1]
+    return {}
 }
 
 proc save_manifest {path state} {
@@ -24,6 +27,38 @@ proc save_manifest {path state} {
         close $f
     }
     file rename -force $tmp $path
+}
+
+# With -o, a saved build can be resumed even if its config file is gone.
+proc load_build_config {options config_path root} {
+    if {[dict exists $options -o]} {
+        set dir [resolve_output_dir [pwd] [dict get $options -o]]
+    } else {
+        set from_file [read_fpga_config $config_path]
+        set dir [resolve_output_dir $root [dict get $from_file output_dir]]
+    }
+
+    # The standard scratch build always follows the selected config file.
+    set default_dir [file normalize [file join $root build fpga]]
+    set override [expr {$dir eq $default_dir || [dict exists $options -override_config]}]
+    set manifest [file join $dir build_manifest.tcl]
+    set state [read_manifest $manifest $override]
+    if {$override || ![dict size $state]} {
+        if {![info exists from_file]} {
+            set from_file [read_fpga_config $config_path]
+        }
+        set config $from_file
+        puts "FPGA configuration from $config_path"
+    } else {
+        set config [dict get $state config]
+        puts "Using saved FPGA configuration from $manifest"
+    }
+
+    # Save inputs only. Resolve paths and derived macros against the current tree.
+    dict set config output_dir $dir
+    set resolved [resolve_config $config $root]
+    dict set state config $config
+    return [list $resolved $state]
 }
 
 # Hash in batches to avoid starting a process for each source.
@@ -162,9 +197,11 @@ proc invalidate_from {manifest state stage reason} {
     return $state
 }
 
-proc build_fpga {config target force} {
-    set manifest [file join [dict get $config output_dir] build_manifest.tcl]
-    set state [read_manifest $manifest]
+proc build_fpga {config target force state} {
+    set dir [dict get $config output_dir]
+    puts "FPGA output directory: $dir"
+    file mkdir $dir
+    set manifest [file join $dir build_manifest.tcl]
     set files [project_sources $config]
     set inputs [build_inputs $config $files]
     set synced 0

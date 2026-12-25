@@ -1,7 +1,14 @@
-# Source this script from the flow. Pass [dict get $fpga_config verilog_define]
-# to the Vivado sources fileset's verilog_define property.
-set fpga_script_dir [file dirname [file normalize [info script]]]
-source [file join $fpga_script_dir config.tcl]
+# Source a trusted configuration in local scope, independent of previous builds.
+proc read_fpga_config {path} {
+    if {![file isfile $path] || ![file readable $path]} {
+        error "Cannot read FPGA configuration '$path'"
+    }
+    source $path
+    if {![info exists fpga_config] || [catch {dict size $fpga_config}]} {
+        error "'$path' must define the fpga_config dictionary"
+    }
+    return $fpga_config
+}
 
 # The optional list uses Vivado syntax, e.g. {DEBUG MEM_DATA_W=128}.
 proc resolve_config {config repo_root {macros {}}} {
@@ -176,5 +183,3 @@ proc build_verilog_defines {images} {
     }
     return [index_macros $defines]
 }
-
-set fpga_config [resolve_config $fpga_config [file normalize [file join $fpga_script_dir ../..]]]

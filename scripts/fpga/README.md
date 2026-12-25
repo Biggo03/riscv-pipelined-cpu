@@ -1,52 +1,37 @@
 # FPGA build
 
-Run the flow from the repository root with Vivado and GNU `sha256sum` on
-`PATH`. Set the board, clocks, program, cache and run names in
-[`config.tcl`](config.tcl).
+- Add Vivado and GNU `sha256sum` to `PATH`.
+- Set the FPGA part, clocks, test program, cache and run names in [`config.tcl`](config.tcl).
+- Run the commands below from the repository root.
 
-Run the complete build with [`run.sh`](run.sh). It stops at the bitstream
-unless you explicitly request programming.
+## Examples
 
-```sh
-./scripts/fpga/run.sh
-./scripts/fpga/run.sh -program
-```
+- `./scripts/fpga/run.sh` runs synthesis.
+- `./scripts/fpga/run.sh -target_stage impl -o build/demo` runs through routing in `build/demo`.
+- `./scripts/fpga/run.sh -program` builds or reuses a bitstream and programs the FPGA.
 
-The executable forwards the options below to `run_flow.tcl`. Direct Vivado
-invocations default to synthesis.
-
-```sh
-vivado -mode batch -source scripts/fpga/run_flow.tcl
-vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -target_stage impl
-vivado -mode batch -source scripts/fpga/run_flow.tcl -tclargs -target_stage bitstream -o build/test
-```
+## CLI options
 
 | Option | Effect |
 | --- | --- |
-| `-target_stage synth\|impl\|bitstream` | Selects the last build stage. |
-| `-o DIR` | Overrides the output directory relative to the working directory. The default is `build/fpga` under the repository root. |
-| `-force` | Recreates the Vivado project and rebuilds through the requested stage. |
-| `-program` | Builds or reuses a timing-checked bitstream and programs the device. |
-| `-program -bit FILE.bit` | Programs the specified file directly. Bypasses the build, manifest and timing checks. Cannot be combined with build options. |
+| `-target_stage STAGE` | Stops at `synth` (default), `impl`, or `bitstream`. |
+| `-o DIR` | Overrides the output directory. Relative paths start at the working directory. |
+| `-config FILE` | Selects a Tcl file defining `fpga_config`. Defaults to [`config.tcl`](config.tcl). |
+| `-override_config` | Replaces saved settings with those from the selected config file. |
+| `-force` | Rebuilds from scratch using the selected settings. |
+| `-program` | Runs through bitstream generation and programs the FPGA if timing passes. |
+| `-program -bit FILE.bit` | Programs an existing bitstream directly, skipping build and timing checks. |
+
+## Configuration
+
+- Without `-o`, the flow uses the config file’s `output_dir` relative to the repository root.
+- **`build/fpga`** always uses the selected config file.
+- **Other directories** save the first build’s settings in `build_manifest.tcl` and reuse them on subsequent runs.
 
 ## Reuse and outputs
 
-Use a dedicated output directory per build configuration and run one build
-at a time per directory. The flow manages the Vivado project under `project/`.
-It can recreate that project if its manifest is missing or incompatible,
-the FPGA part or Vivado version changes, or `-force` is supplied.
-
-The flow records completed stages in `build_manifest.tcl` under the output
-directory. It compares resolved settings and SHA-256 hashes of the build
-scripts, source files, constraints, includes and selected memory images.
-A clock change invalidates the clock IP and downstream stages. An RTL change
-invalidates synthesis and its dependents. Changing implementation settings
-preserves synthesis. Use `-force` for changes outside the tracked inputs,
-including manual edits to Vivado project settings.
-
-Missing reports in `reports/synth/` or `reports/impl/` can be regenerated
-from valid checkpoints. A routed design that fails timing retains its
-reports and blocks bitstream generation. The exported bitstream is
-`<output_dir>/<impl_run_name>/artifacts/<top_module>.bit`.
-Old files can remain on disk after invalidation. Use `-program` without
-`-bit` to check that the artifact is current before programming.
+- Run one build at a time per output directory.
+- Changes to settings, scripts, RTL, includes, constraints or memory images rebuild affected stages.
+- `project/` contains the Vivado project.
+- `reports/synth/` and `reports/impl/` contain stage reports. Timing failures preserve reports and block bitstream generation.
+- `<impl_run_name>/artifacts/<top_module>.bit` contains the exported bitstream.
