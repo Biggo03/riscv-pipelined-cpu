@@ -251,7 +251,7 @@ tests:
 
     instr_mem:
       tb: memory/instr_mem_tb.sv
-      defines: []
+      defines: [INSTR_HEX_FILE=sw/build/images/incrementing.16384.32.hex]
       tags: [unit, fast]
 
     data_mem:

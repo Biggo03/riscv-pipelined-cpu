@@ -17,7 +17,7 @@
 //
 //  Parameters:   None.
 //
-//  Notes:        Loads the same program image into the testbench for comparison.
+//  Notes:        Loads the same memory image into the testbench for comparison.
 //==============================================================//
 module instr_mem_tb();
 
@@ -25,8 +25,11 @@ module instr_mem_tb();
     logic [31:0] pc_f;
     logic [31:0] instr_f;
 
+    logic instr_hit_f;
+    logic ic_repl_permit;
+
     // Copy of memory to compare against
-    logic [31:0] RAM [127:0];
+    logic [31:0] RAM [0:4095];
 
     // Instantiate DUT
     instr_mem u_DUT (
@@ -46,14 +49,14 @@ module instr_mem_tb();
         dump_setup;
 
         //Read file containing expected contents
-        $readmemh("test_inputs/riscvprograms/riscvprogram_7.txt", RAM);
+        $readmemh(`INSTR_HEX_FILE, RAM);
 
-        for (int i = 0; i < 64; i++) begin
+        for (int i = 0; i < $size(RAM); i++) begin
             pc_f = (i * 4);
 
             #10;
 
-            assert (instr_f === RAM[i]) else $fatal(1, "Error");
+            assert (instr_f == RAM[i]) else $fatal(1, "Instruction mismatch at PC %h", pc_f);
             assert (instr_hit_f === 1'b1) else $fatal(1, "Error");
             assert (ic_repl_permit === 1'b1) else $fatal(1, "Error");
 

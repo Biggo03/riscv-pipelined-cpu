@@ -1,15 +1,11 @@
 `timescale 1ns / 1ps
 `include "misc_tasks.sv"
+`include "control_macros.sv"
 
 //==============================================================//
 //  Module:       alu_tb
 //  File:         alu_tb.sv
-//  Description:  Testbench for the alu module.
-//
-//                 This testbench verifies:
-//                   - ALU result correctness from regression vectors
-//                   - Negative, zero, carry, and overflow flag behavior
-//                   - Representative coverage across supported ALU operations
+//  Description:  Checks all RV32 ALU operations and NZCV flags.
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
@@ -17,78 +13,89 @@
 //
 //  Parameters:   None.
 //
-//  Notes:        Uses an external test vector file for stimulus and expected outputs.
+//  Notes:        Directed cases and repeatable randomized inputs.
 //==============================================================//
 module alu_tb();
 
-    // Stimulus and expected results
-    logic [31:0] A;
-    logic [31:0] B;
-    logic [31:0] alu_result;
-    logic [31:0] ALUResultExpected;
-    logic [3:0]  alu_control;
-    logic        neg_flag;
-    logic        zero_flag;
-    logic        carry_flag;
-    logic        v_flag;
-    logic        neg_flagExpected;
-    logic        zero_flagExpected;
-    logic        carry_flagExpected;
-    logic        v_flagExpected;
+    int seed = 32'h1357_9bdf;
+    logic [31:0] a, b, result;
+    logic [3:0]  control, nzcv;
 
-    // File reading signals
-    int file;
-    int read;
-
-    // u_DUT instantiation
     alu u_DUT (
-        .alu_control_i                  (alu_control),
-        .A                              (A),
-        .B                              (B),
-        .alu_result_o                   (alu_result),
-        .neg_flag_o                     (neg_flag),
-        .zero_flag_o                    (zero_flag),
-        .carry_flag_o                   (carry_flag),
-        .v_flag_o                       (v_flag)
+        .alu_control_i (control),
+        .A             (a),
+        .B             (b),
+        .alu_result_o  (result),
+        .neg_flag_o    (nzcv[3]),
+        .zero_flag_o   (nzcv[2]),
+        .carry_flag_o  (nzcv[1]),
+        .v_flag_o      (nzcv[0])
     );
 
-    initial begin
+    function automatic logic [35:0] reference_alu(
+        input logic [3:0] op, input logic [31:0] x, y
+    );
+        logic signed [32:0] wide;
+        logic [31:0] value;
+        logic carry, overflow;
 
-        dump_setup;
-
-        //Open file
-        file = $fopen("test_inputs/vectors/ALU_test_vectors.txt", "r");
-
-        if (file == 0) begin
-            $fatal(1, "ERROR: Could not open test vector file");
-        end else begin
-            $display("Vector file opened succesfully");
-        end
-
-
-        while (!$feof(file)) begin
-            read = $fscanf(file, "%b %b %b %b %b %b %b %b\n",
-                           alu_control, A, B, ALUResultExpected, neg_flagExpected, zero_flagExpected, carry_flagExpected, v_flagExpected);
-
-            if (read == 8) begin
-                #5;
-                assert (alu_result == ALUResultExpected & neg_flagExpected == neg_flag & zero_flagExpected == zero_flag & carry_flagExpected == carry_flag & v_flagExpected == v_flag) else begin
-                    $fatal(1, "Error: alu_control = %b\nA = %b\nB = %b\nExpected result: %b\nActual result:   %b\nExpect Flags: neg_flag = %b zero_flag = %b carry_flag = %b v_flag = %b\nActual Flags: neg_flag = %b zero_flag = %b carry_flag = %b v_flag = %b",
-                           alu_control, A, B, ALUResultExpected, alu_result, neg_flagExpected, zero_flagExpected, carry_flagExpected, v_flagExpected, neg_flag, zero_flag, carry_flag, v_flag);
-                end
-
-            end else begin
-
-                $fatal(1, "Incorrect number of arguments read");
-
+        carry = 0;
+        overflow = 0;
+        case (op)
+            `ALU_ADD, `ALU_SUB: begin
+                if (op == `ALU_ADD) wide = $signed(x) + $signed(y);
+                else                wide = $signed(x) - $signed(y);
+                value = wide[31:0];
+                carry = (op == `ALU_ADD) ? (value < x) : (x >= y);
+                overflow = wide[32] != wide[31];
             end
+            `ALU_SLT:  value = $signed(x) < $signed(y);
+            `ALU_SLTU: value = x < y;
+            `ALU_AND:  value = x & y;
+            `ALU_OR:   value = x | y;
+            `ALU_XOR:  value = x ^ y;
+            `ALU_SLL:  value = x << (y % 32);
+            `ALU_SRL:  value = x >> (y % 32);
+            `ALU_SRA:  value = $signed(x) >>> (y % 32);
+            default:   $fatal(1, "Unsupported ALU operation %b", op);
+        endcase
+        return {value, value[31], value == 0, carry, overflow};
+    endfunction
 
+    task automatic check_pair(input logic [31:0] x, y);
+        logic [35:0] expected;
+        a = x;
+        b = y;
+        // Supported encodings span 0 through 9.
+        for (int op = 0; op <= `ALU_SUB; op++) begin
+            control = op[3:0];
+            expected = reference_alu(control, x, y);
+            #1;
+            if ({result, nzcv} !== expected)
+                $fatal(1, "op=%b a=%h b=%h expected result/NZCV=%h/%b got %h/%b",
+                       control, a, b, expected[35:4], expected[3:0], result, nzcv);
         end
+    endtask
 
+    initial begin
+        dump_setup;
+        // Equality, carry, borrow and both signed overflow directions.
+        check_pair(0, 0);
+        check_pair(0, 1);
+        check_pair('1, 1);
+        check_pair(32'h7fff_ffff, 1);
+        check_pair(32'h8000_0000, 1);
+        check_pair(32'h8000_0000, 32'h8000_0000);
+        check_pair(32'h7fff_ffff, '1);
+        check_pair(32'h8000_0000, 32'h7fff_ffff);
+        check_pair(32'haaaa_aaaa, 32'h5555_5555);
+
+        // Shift amounts wrap at 32, including when upper bits are set.
+        for (int shift = 0; shift < 32; shift++)
+            check_pair(32'h8000_0001, 32'hffff_ffe0 | shift);
+
+        repeat (256) check_pair($random(seed), $random(seed));
         $display("TEST PASSED");
         $finish;
-
     end
-
-
 endmodule

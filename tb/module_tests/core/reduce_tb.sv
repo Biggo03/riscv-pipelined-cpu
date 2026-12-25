@@ -1,15 +1,11 @@
 `timescale 1ns / 1ps
 `include "misc_tasks.sv"
+`include "control_macros.sv"
 
 //==============================================================//
 //  Module:       reduce_tb
 //  File:         reduce_tb.sv
-//  Description:  Testbench for the reduce module.
-//
-//                 This testbench verifies:
-//                   - Width-based result reduction from regression vectors
-//                   - Truncation behavior across supported widths
-//                   - Representative vector-file regression coverage
+//  Description:  Checks signed and unsigned load widths.
 //
 //  Author:       Viggo Wozniak
 //  Project:      RISC-V Processor
@@ -17,67 +13,60 @@
 //
 //  Parameters:   None.
 //
-//  Notes:        Uses an external test vector file for expected outputs.
+//  Notes:        Directed cases and repeatable randomized inputs.
 //==============================================================//
 module reduce_tb();
 
-    logic [31:0] BaseResult;
+    int seed = 32'h1357_9bdf;
+    logic [31:0] base_result, result;
     logic [2:0]  width_src;
-    logic [31:0] result;
-    logic [31:0] ResultExpected;
-
-    int file;
-    int read;
-    int test_num;
 
     reduce u_DUT (
-        .BaseResult                     (BaseResult),
-        .width_src_i                    (width_src),
-        .result_o                       (result)
+        .BaseResult  (base_result),
+        .width_src_i (width_src),
+        .result_o    (result)
     );
 
+    function automatic logic [31:0] reference_reduce(
+        input logic [31:0] value, input logic [2:0] width
+    );
+        case (width)
+            `WIDTH_32:  return value;
+            `WIDTH_16S: return $signed(value[15:0]);
+            `WIDTH_16U: return value[15:0];
+            `WIDTH_8S:  return $signed(value[7:0]);
+            `WIDTH_8U:  return value[7:0];
+            default:    return 'x;
+        endcase
+    endfunction
+
+    task automatic check_word(input logic [31:0] value);
+        logic [31:0] expected;
+        base_result = value;
+        for (int width = 0; width < 8; width++) begin
+            width_src = width[2:0];
+            expected = reference_reduce(value, width_src);
+            #1;
+            if (result !== expected)
+                $fatal(1, "width=%b input=%h expected=%h got=%h", width_src, value, expected, result);
+        end
+    endtask
+
     initial begin
-
         dump_setup;
+        check_word(0);
+        check_word('1);
+        check_word(32'hffff_0000);
+        check_word(32'h0000_ffff);
+        check_word(32'h0000_7fff);
+        check_word(32'h0000_8000);
 
-        read = 0;
+        // Exercise every byte with opposite byte and halfword sign bits.
+        for (int i = 0; i < 256; i++)
+            check_word(32'ha5a5_0000 | ((i < 128) ? 32'hff00 : 0) | i);
 
-        file = $fopen("test_inputs/vectors/reduce_test_vectors.txt", "r");
-
-        if (file == 0) begin
-            $fatal(1, "ERROR: Could not open test vector file");
-        end else begin
-            $display("Vector file opened succesfully");
-        end
-
-
-        //Iterate through file
-        while (!$feof(file)) begin
-            read = $fscanf(file, "%b %b %b\n", BaseResult, width_src, ResultExpected);
-
-            //Ensure file reads correct number of elements
-            if (read == 3) begin
-                #1;
-                assert (result == ResultExpected) else begin
-                    $fatal(1, "Error: width_src = %b, BaseResult = %b\nExpected output: %b\nActual output:   %b",
-                       width_src, BaseResult, ResultExpected, result);
-                end
-
-            end else begin
-                $fatal(1, "Incorrect number of elements read");
-            end
-
-        end
-
-
+        repeat (256) check_word($random(seed));
         $display("TEST PASSED");
-        $fclose(file);
-
         $finish;
-
-
-
     end
-
-
 endmodule

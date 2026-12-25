@@ -27,9 +27,9 @@ proc resolve_config {config repo_root {macros {}}} {
     if {$i_cache} {
         set width [resolve_mem_data_width $repo_root $overrides]
     }
-    set images [resolve_program_images $repo_root [dict get $config test_program] $width]
     set overrides [resolve_image_overrides $repo_root $overrides $width]
-    set defaults [build_verilog_defines $images]
+    set images [resolve_program_images $repo_root [dict get $config test_program] $width $overrides]
+    set defaults [build_verilog_defines $images $i_cache]
 
     dict set config i_cache $i_cache
     dict set config repo_root $repo_root
@@ -89,14 +89,18 @@ proc validate_fpga_config {config} {
 }
 
 proc find_program_dir {root program} {
-    set matches [glob -nocomplain -types d -directory $root */$program]
-    if {[llength $matches] == 0} {
-        error "No program directory for '$program' under $root"
+    set matches {}
+    foreach suite {asm c benchmarks} {
+        set path [file join $root build $suite $program]
+        # Recognize assembly tests with explicit image overrides even before a build.
+        if {[file isdirectory $path] ||
+            ($suite eq "asm" && [file isdirectory [file join $root tests asm $program]])} {
+            lappend matches $path
+        }
     }
     if {[llength $matches] > 1} {
         error "Ambiguous test program '$program' matches $matches"
     }
-
     return [lindex $matches 0]
 }
 
@@ -118,38 +122,50 @@ proc resolve_mem_data_width {repo_root overrides} {
     return $width
 }
 
-proc resolve_program_images {repo_root program width} {
-    set root [file join $repo_root test_inputs compiled_programs]
-    set program_dir [find_program_dir $root $program]
-    set base [file join $program_dir $program]
-    set instr_file $base.text.hex
-    # Some checked-in assembly tests only supply the original .hex image.
-    if {![file isfile $instr_file] && [file isfile $base.hex]} {
-        set instr_file $base.hex
-    }
-    if {![file isfile $instr_file]} {
-        error "Missing $instr_file. Run make -C $root"
-    }
-    set images [dict create instr $instr_file]
-    if {[file isfile $base.data.hex]} {
-        dict set images data $base.data.hex
-    } elseif {[file tail [file dirname $program_dir]] ne "basic_asm_tests"} {
-        error "Missing $base.data.hex. Run make -C $root"
-    }
-
-    if {$width ne ""} {
-        set main_file $base.main_mem.$width.hex
-        if {![file isfile $main_file]} {
-            error "Missing $main_file. Run make -C $root MEM_DATA_WIDTHS=$width"
-        }
-        dict set images main_mem $main_file
-    }
-    return $images
+proc image_macro_names {} {
+    return {instr INSTR_HEX_FILE data DATA_HEX_FILE main_mem MAIN_MEM_HEX}
 }
 
-# Validate replacements separately so an override cannot hide a missing image.
+proc resolve_program_images {repo_root program width {overrides {}}} {
+    set root [file join $repo_root sw]
+    set program_dir [find_program_dir $root $program]
+    if {$program_dir eq ""} {
+        if {[dict exists $overrides INSTR_HEX_FILE] && [dict exists $overrides DATA_HEX_FILE] &&
+            ($width eq "" || [dict exists $overrides MAIN_MEM_HEX])} {
+            return {}
+        }
+        error "No build for '$program' under $root/build. Run make -C $root"
+    }
+
+    set base [file join $program_dir $program]
+    set asm [expr {[file tail [file dirname $program_dir]] eq "asm"}]
+    set paths [dict create instr $base.text.hex data $base.data.hex]
+    if {$asm && ![file isfile $base.data.hex]} {
+        dict unset paths data
+    }
+    if {$width ne ""} {
+        dict set paths main_mem $base.main_mem.$width.hex
+    }
+
+    dict for {key name} [image_macro_names] {
+        if {[dict exists $overrides $name]} {
+            dict unset paths $key
+        }
+    }
+    dict for {key path} $paths {
+        if {![file isfile $path]} {
+            set cmd "make -C $root"
+            if {$key eq "main_mem"} {
+                append cmd " MEM_DATA_WIDTHS=$width"
+            }
+            error "Missing $path. Run $cmd"
+        }
+    }
+    return $paths
+}
+
 proc resolve_image_overrides {repo_root overrides width} {
-    foreach name {INSTR_HEX_FILE DATA_HEX_FILE MAIN_MEM_HEX} {
+    foreach name [dict values [image_macro_names]] {
         if {![dict exists $overrides $name]} {
             continue
         }
@@ -171,15 +187,18 @@ proc resolve_image_overrides {repo_root overrides width} {
     return $overrides
 }
 
-proc build_verilog_defines {images} {
-    set defines [list INSTR_HEX_FILE=\"[dict get $images instr]\"]
-    if {[dict exists $images data]} {
-        lappend defines DATA_HEX_FILE=\"[dict get $images data]\"
+proc build_verilog_defines {images {i_cache ""}} {
+    set defines {}
+    dict for {key name} [image_macro_names] {
+        if {[dict exists $images $key]} {
+            dict set defines $name [format {%s="%s"} $name [dict get $images $key]]
+        }
     }
-    if {[dict exists $images main_mem]} {
-        lappend defines MAIN_MEM_HEX=\"[dict get $images main_mem]\"
-    } else {
-        lappend defines NO_ICACHE
+    if {$i_cache eq ""} {
+        set i_cache [dict exists $images main_mem]
     }
-    return [index_macros $defines]
+    if {!$i_cache} {
+        dict set defines NO_ICACHE NO_ICACHE
+    }
+    return $defines
 }

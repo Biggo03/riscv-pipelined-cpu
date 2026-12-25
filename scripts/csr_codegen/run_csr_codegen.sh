@@ -16,7 +16,7 @@ SPREADSHEET_PATH="$PROJECT_ROOT/docs/spreadsheets/csr_spec.xlsx"
 RTL_OUTPUT_PATH="$PROJECT_ROOT/rtl/core/csr_regfile.sv"
 TB_OUTPUT_PATH="$PROJECT_ROOT/tb/module_tests/core/csr_regfile_tb.sv"
 MACRO_OUTPUT_PATH="$PROJECT_ROOT/common/includes/csr_macros.sv"
-C_DEFINE_PATH="$PROJECT_ROOT/test_inputs/compiled_programs/common/csr_defs.h"
+C_DEFINE_PATH="$PROJECT_ROOT/sw/platform/csr_defs.h"
 # ------------------------------------------------------------
 #  Generate CSR Files
 # ------------------------------------------------------------

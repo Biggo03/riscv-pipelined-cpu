@@ -47,10 +47,10 @@ Common regressions include:
 - `system_smoke`
 - `c_smoke`
 
-Example:
+Run `make images asm c` in `sw/` before these regressions. For `component_smoke` alone, `make images` supplies the incrementing image used by `instr_mem`.
 
 ```bash
-cd scripts/test_driving
+cd ../scripts/test_driving
 
 ./test_driver.py -l
 ./test_driver.py -r component_smoke
@@ -66,7 +66,9 @@ sim_results/<test_name>/
 
 ## Program Tests
 
-Assembly and C programs are built under `test_inputs/compiled_programs/`.
+For CoreMark smoke, initialize the `benchmarks/coremark` submodule from `sw/` and run `make coremark_smoke`.
+The host driver selects a unique program directory under `sw/build/asm/`,
+`sw/build/c/` or `sw/build/benchmarks/`. Assembly data images are optional.
 
 System tests use:
 
@@ -80,7 +82,7 @@ The program build produces the main memory image for each width in
 `MEM_DATA_WIDTHS`. For cached system tests, the driver selects the image
 matching `MEM_DATA_W` and passes it as `MAIN_MEM_HEX`.
 
-See the [program build flow](../../test_inputs/compiled_programs/README.md) for software build details.
+See the [program build flow](../../sw/README.md) for software build details.
 
 ## Pass/Fail
 

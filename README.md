@@ -22,9 +22,9 @@ The RTL and testbench are the source of truth for detailed implementation behavi
 
 - **rtl/** – `riscv_top.sv` and RTL organized under `core/`, `memory/`, `fpga/`, and `common/`
 - **tb/** – Subsystem directories under `module_tests/`, full-system tests under `system_test/`, and shared utilities under `common/`
-- **common/** – Shared include files and FPGA constraints
-- **scripts/** – Regression, code-generation, and debug tooling
-- **test_inputs/** – Assembly/C test programs and software build flow
+- **common/** – Shared RTL include files
+- **scripts/** – Host-side simulation, FPGA builds, code generation and debugging
+- **sw/** – Bare-metal processor software, platform startup, tests and benchmarks. Make generates images under `sw/build/`.
 - **docs/** – Active project documentation and roadmap
 - **archive/** – Legacy files retained for reference
 
@@ -37,7 +37,8 @@ Useful references:
 - [RTL module map](rtl/README.md)
 - [Verification flow](docs/core_docs/verification.md)
 - [Supported instructions](docs/core_docs/supported_instructions.md)
-- [Program build flow](test_inputs/compiled_programs/README.md)
+- [Program build flow](sw/README.md)
+- [FPGA build flow](scripts/fpga/README.md)
 - [Compile-time macros](docs/macro_overview.md)
 - [Memory transaction interface](docs/memory_docs/memory_interface.md)
 - [Project roadmap](docs/roadmap.md)

@@ -15,19 +15,28 @@
    source .venv/bin/activate
    pip install -r requirements.txt
 
-3. Build test programs
-   cd test_inputs/compiled_programs
-   make
+3. Build [bare-metal processor software](../sw/README.md) in `sw/`.
 
-4. Run regressions
-   cd scripts/test_driving
+   ```sh
+   cd sw
+   git submodule update --init --recursive -- benchmarks/coremark
+   make -j4
+   ```
+
+   Use `make images asm c` for the regressions below without CoreMark. For `component_smoke` alone, run `make images`.
+
+4. Run the host-side regressions.
+
+   ```sh
+   cd ../scripts/test_driving
    ./test_driver.py -l
-   ./test_driver.py -r component_smoke
-   ./test_driver.py -r system_smoke
-   ./test_driver.py -r c_smoke
+   ./test_driver.py -r component_smoke system_smoke c_smoke
+   ```
 
 5. Outputs
-   sim_results/<test_name>/
+   - Processor images under `sw/build/{asm,c,benchmarks}/<program>/`
+   - Simulation results under `sim_results/<test_name>/`
+   - [FPGA builds](../scripts/fpga/README.md) under `build/fpga/` by default
 
 RTL sources are organized under `rtl/core/`, `rtl/memory/`, `rtl/fpga/`, and
 `rtl/common/`. The test driver discovers sources under `rtl/` and finds

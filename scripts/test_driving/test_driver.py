@@ -186,7 +186,7 @@ def setup_paths(test_name, tb_file, top_out_dir):
     dir_paths["tb_path"]         = dir_paths["proj_dir"] / "tb" / tb_file
     dir_paths["tb_include_dir"]  = dir_paths["proj_dir"].joinpath("tb", "common")
     dir_paths["common_tb"]       = dir_paths["proj_dir"].joinpath("tb", "common")
-    dir_paths["hex_path"]        = dir_paths["proj_dir"] / "test_inputs" / "compiled_programs"
+    dir_paths["hex_path"]        = dir_paths["proj_dir"] / "sw" / "build"
     dir_paths["tb_top"]          = os.path.dirname(dir_paths["tb_path"])
 
     dir_paths["test_out_dir"]    = top_out_dir / test_name
@@ -229,46 +229,52 @@ def resolve_defines(configuration, catalog_defines, cli_defines):
     return overrides, effective
 
 
+def find_program_dir(build_dir, test_name):
+    # Resolve once so the instruction, data and backing memory images stay together.
+    candidates = [build_dir / suite / test_name for suite in ("asm", "c", "benchmarks")]
+    matches = [path for path in candidates if path.is_dir()]
+    if len(matches) > 1:
+        raise ValueError(f"Ambiguous program {test_name!r}: {', '.join(map(str, matches))}")
+    return matches[0] if matches else None
+
+
 def set_program_image_defines(test_name, test_info, dir_paths, defines, effective):
-    system_test = "system" in test_info["tags"]
-    main_mem_filename = None
-    main_mem_missing = None
+    tags = test_info["tags"]
+    system_test = "system" in tags
+    program_dir = find_program_dir(dir_paths["hex_path"], test_name) if system_test else None
+    images = {
+        "INSTR_HEX_FILE": (f"{test_name}.text.hex", True),
+        "DATA_HEX_FILE": (f"{test_name}.data.hex", "c_program" in tags),
+    }
+    build_cmd = "make -C sw"
     if system_test and "NO_ICACHE" not in defines and "MAIN_MEM_HEX" not in defines:
         width = effective.get("MEM_DATA_W")
         if width is None:
             raise ValueError("MEM_DATA_W needs a value in configuration_macros.sv or a define")
-        main_mem_filename = f"{test_name}.main_mem.{width}.hex"
-        main_mem_missing = (
-            f"Missing main memory image {main_mem_filename}. Build it with "
-            f"make -C test_inputs/compiled_programs MEM_DATA_WIDTHS={width}"
-        )
+        images["MAIN_MEM_HEX"] = (f"{test_name}.main_mem.{width}.hex", True)
+        build_cmd += f" MEM_DATA_WIDTHS={width}"
+    elif "MAIN_MEM_HEX" in defines:
+        images["MAIN_MEM_HEX"] = (None, True)
 
-    # Each row supplies the default filename and how to report a missing image.
-    images = [
-        ("INSTR_HEX_FILE", f"{test_name}.text.hex", False,
-         f"Could not find instruction file for: {test_name}"),
-        ("DATA_HEX_FILE", f"{test_name}.data.hex", False,
-         f"Could not find data file for: {test_name}" if "c_program" in test_info["tags"] else None),
-        ("MAIN_MEM_HEX", main_mem_filename, True, main_mem_missing),
-    ]
-    test_logger = logging.getLogger("test_logger")
-    for macro, filename, required, missing in images:
+    for macro, (filename, required) in images.items():
         if macro in defines:
             override = (defines[macro] or "").removeprefix('"').removesuffix('"')
             image = (dir_paths["proj_dir"] / override).resolve()
             if not image.is_file():
                 raise ValueError(f"{macro} must name an existing file, got {override!r} ({image})")
-        elif system_test and filename:
-            image = next((path for path in dir_paths["hex_path"].rglob(filename) if path.is_file()), None)
-            if image is None:
+        elif system_test:
+            if program_dir is None or not (program_dir / filename).is_file():
                 if required:
-                    raise ValueError(missing)
-                if missing:
-                    test_logger.warning(missing)
+                    raise ValueError(f"Missing {filename} under {program_dir or dir_paths['hex_path']}. "
+                                     f"Build it with {build_cmd}")
                 continue
+            image = program_dir / filename
         else:
             continue
 
+        if macro == "INSTR_HEX_FILE" and "COREMARK_REPORT" in defines:
+            if not Path(f"{image}.report_addr").is_file():
+                raise ValueError(f"Missing {image}.report_addr. Build it with {build_cmd}")
         defines[macro] = f'"{image.resolve()}"'
 
 

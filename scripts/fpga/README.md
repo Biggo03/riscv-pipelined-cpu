@@ -2,9 +2,13 @@
 
 - Add Vivado and GNU `sha256sum` to `PATH`.
 - Set the FPGA part, clocks, test program, cache and run names in [`config.tcl`](config.tcl).
-- Run the commands below from the repository root.
+- From `sw/`, build [processor images](../../sw/README.md) with `make asm`, `make c` or `make coremark`.
+- Use a unique program name under `sw/build/{asm,c,benchmarks}/`. Cached builds require the matching `.main_mem.<width>.hex` image.
+- The resolver uses `<program>.text.hex` for instruction memory. Only assembly permits missing data images.
 
 ## Examples
+
+Run the FPGA commands from the repository root.
 
 - `./scripts/fpga/run.sh` runs synthesis.
 - `./scripts/fpga/run.sh -target_stage impl -o build/demo` runs through routing in `build/demo`.

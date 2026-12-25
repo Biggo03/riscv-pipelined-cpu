@@ -41,21 +41,26 @@ Defines individual tests, each specifying:
 - **tags** – Metadata used by the test driver.
 
 **Note:** The most important tag is **`system`**, which indicates that the test uses a full program image.
-For such tests, input files are located under `test_inputs`.
+The driver selects a unique program by directory name under `sw/build/asm/`,
+`sw/build/c/` or `sw/build/benchmarks/`. It reports missing required images
+and ambiguous names without invoking Make.
 
 # Memory Images
 
-Build the program images before running system tests. From the repository root, for example:
+Run `make images` from `sw/` before `instr_mem` or `component_smoke` to generate `build/images/incrementing.16384.32.hex`.
+
+Start in `sw/` to build the program images before running system tests.
 
 ```bash
-make -C test_inputs/compiled_programs asm MEM_DATA_WIDTHS="64 128"
-cd scripts/test_driving
+make asm MEM_DATA_WIDTHS="64 128"
+cd ../scripts/test_driving
 ./test_driver.py -t branch_cache_stress_test -D MEM_DATA_W=128
 ```
 
 - `MEM_DATA_W` comes from the command line, then the test catalog, then [`configuration_macros.sv`](../../common/includes/configuration_macros.sv). The header supplies the 64-bit default and lists the supported widths.
 - Cached tests use `<program>.main_mem.<width>.hex`. A missing image fails the test before compilation. Override it with `-D MAIN_MEM_HEX=/path/to/image.hex`. Relative paths resolve from the repository root.
-- `NO_ICACHE` uses `<program>.text.hex` directly. Either configuration loads `<program>.data.hex` into data memory when present.
+- `NO_ICACHE` uses `<program>.text.hex` directly. Data images are optional for assembly and required for C and CoreMark.
+- Override instruction and data images with `-D INSTR_HEX_FILE=path DATA_HEX_FILE=path`. CoreMark also needs the instruction image’s `.report_addr` sidecar.
 
 # RTL Discovery
 
