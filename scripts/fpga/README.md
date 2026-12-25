@@ -31,6 +31,8 @@
 ## Reuse and outputs
 
 - Run one build at a time per output directory.
+- The manifest’s `git` dictionary records the full commit SHA, branch and dirty flag at the start of each build, including runs that reuse all outputs.
+- Git metadata alone never triggers a rebuild. Use `-force` to rebuild every requested stage from the current checkout.
 - Changes to settings, scripts, RTL, includes, constraints or memory images rebuild affected stages.
 - `project/` contains the Vivado project.
 - `reports/synth/` and `reports/impl/` contain stage reports. Timing failures preserve reports and block bitstream generation.

@@ -61,6 +61,20 @@ proc load_build_config {options config_path root} {
     return [list $resolved $state]
 }
 
+# Record the checkout at invocation time without affecting stage reuse.
+proc get_git_info {root} {
+    if {[catch {
+        set commit [exec git -C $root rev-parse --verify HEAD]
+        set branch [exec git -C $root branch --show-current]
+        set status [exec git --no-optional-locks -C $root status --porcelain=v1 --untracked-files=normal]
+    } msg]} {
+        puts stderr "WARNING: Cannot read Git metadata: $msg"
+        return [dict create commit unknown branch unknown dirty unknown]
+    }
+    if {$branch eq ""} {set branch HEAD}
+    return [dict create commit $commit branch $branch dirty [expr {$status ne ""}]]
+}
+
 # Hash in batches to avoid starting a process for each source.
 proc file_hashes {paths} {
     set hashes {}
@@ -202,6 +216,9 @@ proc build_fpga {config target force state} {
     puts "FPGA output directory: $dir"
     file mkdir $dir
     set manifest [file join $dir build_manifest.tcl]
+    dict set state git [get_git_info [dict get $config repo_root]]
+    save_manifest $manifest $state
+
     set files [project_sources $config]
     set inputs [build_inputs $config $files]
     set synced 0
