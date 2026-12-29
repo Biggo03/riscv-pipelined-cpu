@@ -20,7 +20,6 @@
 //                address selects the refill set and tag.
 //                Response error handling is unsupported.
 //==============================================================//
-`include "control_macros.sv"
 
 module icache_ctlr #(
     parameter int S = 32,
@@ -39,15 +38,13 @@ module icache_ctlr #(
     // Control inputs
     input  logic [ADDR_W-1:0]                   pc_if_i,
     input  logic [S-1:0]                        miss_array_i,
-    input  logic                                branch_cache_miss_i,
-    input  logic [1:0]                          branch_op_ex_i,
+    input  logic                                refill_permit_i,
 
     // Control outputs
     output logic [$clog2(S)-1:0]                lookup_set_o,
     output logic [S-1:0]                        lookup_array_o,
     output logic [S-1:0]                        replacement_array_o,
-    output logic                                instr_hit_if_o,
-    output logic                                ic_repl_permit_o,
+    output logic                                lookup_hit_o,
 
     // Request Interface
     output logic                                req_valid_o,
@@ -87,45 +84,12 @@ module icache_ctlr #(
     logic [ADDR_W-1:0]      req_addr_nxt;
     logic [s-1:0]           refill_set;
 
-    // ----- Delay FSM states -----
-    typedef enum logic [0:0] {
-        READY_TO_DELAY = 1'b0,
-        DELAY_COMPLETE = 1'b1
-    } delay_state_t;
-
-    // ----- State registers -----
-    delay_state_t dly_present_st;
-    delay_state_t dly_nxt_st;
-
-    // State update logic
-    always_ff @(posedge clk_i) begin
-        if (reset_i) dly_present_st <= READY_TO_DELAY;
-        else         dly_present_st <= dly_nxt_st;
-    end
-
-    // Next state logic
-    always_comb begin
-        dly_nxt_st = dly_present_st;
-
-        case (dly_present_st)
-            READY_TO_DELAY: if (~ic_repl_permit_o & ~instr_hit_if_o)  dly_nxt_st = DELAY_COMPLETE;
-            DELAY_COMPLETE: if (instr_hit_if_o | branch_cache_miss_i) dly_nxt_st = READY_TO_DELAY;
-            default: dly_nxt_st = READY_TO_DELAY;
-        endcase
-    end
-
-
     // Decode input sets
     assign lookup_set_o        = pc_if_i[s+b-1:b];
     assign refill_set          = req_addr_o[s+b-1:b];
     assign lookup_array_o      = (rep_present_st == MONITOR) ? 1'b1 << lookup_set_o : 0;
     assign replacement_array_o = (rep_present_st != MONITOR) ? 1'b1 << refill_set : 0;
-    assign instr_hit_if_o      = (rep_present_st == MONITOR) ? ~miss_array_i[lookup_set_o] : 1'b0;
-
-    // Recovery blocks replacement even after the branch delay has completed.
-    assign ic_repl_permit_o = reset_i ? 1'b0 : ((branch_op_ex_i == `NON_BRANCH) |
-                                                (dly_present_st == DELAY_COMPLETE))
-                                                & ~branch_cache_miss_i;
+    assign lookup_hit_o        = (rep_present_st == MONITOR) ? ~miss_array_i[lookup_set_o] : 1'b0;
 
     always_ff @(posedge clk_i) begin : rep_fsm_seq
         if (reset_i) begin
@@ -159,7 +123,7 @@ module icache_ctlr #(
                 req_valid_o  = 1'b0;
                 resp_ready_o = 1'b0;
 
-                if (~instr_hit_if_o && ic_repl_permit_o) begin
+                if (~lookup_hit_o && refill_permit_i) begin
                     req_addr_nxt = {pc_if_i[ADDR_W-1:b], {b{1'b0}}};
 
                     rep_nxt_st    = REQUEST;

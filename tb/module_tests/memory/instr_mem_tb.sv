@@ -25,8 +25,8 @@ module instr_mem_tb();
     logic [31:0] pc_f;
     logic [31:0] instr_f;
 
-    logic instr_hit_f;
-    logic ic_repl_permit;
+    logic lookup_hit;
+    logic refill_permit;
 
     // Copy of memory to compare against
     logic [31:0] RAM [0:4095];
@@ -40,8 +40,8 @@ module instr_mem_tb();
         .rd_o                           (instr_f),
 
         // Status outputs
-        .instr_hit_if_o                 (instr_hit_f),
-        .ic_repl_permit_o               (ic_repl_permit)
+        .lookup_hit_o                   (lookup_hit),
+        .refill_permit_o                (refill_permit)
     );
 
     initial begin
@@ -57,8 +57,8 @@ module instr_mem_tb();
             #10;
 
             assert (instr_f == RAM[i]) else $fatal(1, "Instruction mismatch at PC %h", pc_f);
-            assert (instr_hit_f === 1'b1) else $fatal(1, "Error");
-            assert (ic_repl_permit === 1'b1) else $fatal(1, "Error");
+            assert (lookup_hit === 1'b1) else $fatal(1, "Error");
+            assert (refill_permit === 1'b1) else $fatal(1, "Error");
 
         end
 

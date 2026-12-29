@@ -168,12 +168,12 @@
         .load_stall_i     (`HAZARD_UNIT_HIER.load_stall),
 
         .pc_src_i         (u_riscv_top.u_pipelined_riscv_core.pc_src),
-        .branch_op_ex_i   (u_riscv_top.u_pipelined_riscv_core.branch_op_ex_o),
+        .branch_op_ex_i   (u_riscv_top.u_pipelined_riscv_core.branch_op_ex),
         .pc_src_pred_ex_i (u_riscv_top.u_pipelined_riscv_core.pc_src_pred_ex),
         .pc_src_res_ex_i  (u_riscv_top.u_pipelined_riscv_core.u_branch_processing_unit.pc_src_res_ex),
         .target_match_ex_i (u_riscv_top.u_pipelined_riscv_core.target_match_ex),
 
-        .instr_hit_if_i   (u_riscv_top.instr_hit_if),
+        .instr_lookup_hit_i (u_riscv_top.instr_lookup_hit),
         .flush_ex_i       (`HAZARD_UNIT_HIER.flush_ex_o),
 
         .perf_dump_handle (perf_dump_handle)
@@ -194,7 +194,7 @@
             .valid_ex_i                     (`DATA_PATH_HIER.valid_ex),
             .stall_ex_i                     (`HAZARD_UNIT_HIER.stall_ex_o),
             .pc_src_i                       (u_riscv_top.u_pipelined_riscv_core.pc_src),
-            .branch_op_ex_i                 (u_riscv_top.u_pipelined_riscv_core.branch_op_ex_o),
+            .branch_op_ex_i                 (u_riscv_top.u_pipelined_riscv_core.branch_op_ex),
             .pc_src_pred_ex_i               (u_riscv_top.u_pipelined_riscv_core.pc_src_pred_ex),
             .pc_src_res_ex_i                (u_riscv_top.u_pipelined_riscv_core.u_branch_processing_unit.pc_src_res_ex),
             .target_match_ex_i              (u_riscv_top.u_pipelined_riscv_core.target_match_ex)

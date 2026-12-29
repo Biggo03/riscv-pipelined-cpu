@@ -21,7 +21,7 @@ module branch_history_pipeline_tb;
 
     logic        clk = 0;
     logic        reset = 1;
-    logic        instr_hit = 1;
+    logic        instr_lookup_hit = 1;
     logic [31:0] pc_if;
     logic [31:0] instr_if;
     logic [1:0]  expected_de;
@@ -48,14 +48,13 @@ module branch_history_pipeline_tb;
         .clk_i                          (clk),
         .reset_i                        (reset),
         .instr_if_i                     (instr_if),
-        .instr_hit_if_i                 (instr_hit),
+        .instr_lookup_hit_i             (instr_lookup_hit),
         .read_data_mem_i                (32'b0),
         .pc_if_o                        (pc_if),
         .alu_result_mem_o               (),
         .write_data_mem_o               (),
         .width_src_mem_o                (),
-        .branch_op_ex_o                 (),
-        .branch_cache_miss_o            (),
+        .instr_refill_permit_o          (),
         .mem_write_mem_o                ()
     );
 
@@ -90,7 +89,7 @@ module branch_history_pipeline_tb;
                 assert (`BRANCH_BUFFER.lp_we === 1'b0)
                     else $fatal(1, "Stalled EX branch must not train its counter");
             if (u_core.flush_ex) saw_flush = 1;
-            if (!u_core.stall_ex && u_core.branch_op_ex_o != `NON_BRANCH &&
+            if (!u_core.stall_ex && u_core.branch_op_ex != `NON_BRANCH &&
                 u_core.target_match_ex &&
                 u_core.local_src_if != u_core.local_src_ex) begin
                 check_training = 1;
@@ -127,9 +126,9 @@ module branch_history_pipeline_tb;
         repeat (2) @(negedge clk);
         reset = 0;
         repeat (60) @(negedge clk);
-        instr_hit = 0;
+        instr_lookup_hit = 0;
         repeat (5) @(negedge clk);
-        instr_hit = 1;
+        instr_lookup_hit = 1;
         repeat (60) @(negedge clk);
         assert (saw_history_change && saw_stall && saw_flush)
             else $fatal(1, "History change/stall/flush coverage incomplete");

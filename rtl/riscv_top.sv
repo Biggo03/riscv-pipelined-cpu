@@ -40,9 +40,8 @@ module riscv_top #(
     (* keep = "true" *) logic [2:0]  width_src_mem;
 
     // ----- Cache control -----
-    (* keep = "true" *) logic        instr_hit_if;
-    (* keep = "true" *) logic        branch_cache_miss;
-    (* keep = "true" *) logic [1:0]  branch_op_ex;
+    (* keep = "true" *) logic        instr_lookup_hit;
+    (* keep = "true" *) logic        instr_refill_permit;
 
     pipelined_riscv_core u_pipelined_riscv_core (
         // Clock & reset_i
@@ -51,7 +50,7 @@ module riscv_top #(
 
         // Instruction fetch inputs
         .instr_if_i                     (instr_if),
-        .instr_hit_if_i                 (instr_hit_if),
+        .instr_lookup_hit_i             (instr_lookup_hit),
 
         // Memory inputs
         .read_data_mem_i                (read_data_mem),
@@ -65,8 +64,7 @@ module riscv_top #(
 
         // Control outputs
         .width_src_mem_o                 (width_src_mem),
-        .branch_op_ex_o                  (branch_op_ex),
-        .branch_cache_miss_o             (branch_cache_miss),
+        .instr_refill_permit_o          (instr_refill_permit),
         .mem_write_mem_o                 (mem_write_mem_o),
 
         // Test status
@@ -83,10 +81,9 @@ module riscv_top #(
 
         // Instruction fetch
         .pc_if_i                        (pc_if),
-        .branch_cache_miss_i             (branch_cache_miss),
-        .branch_op_ex_i                  (branch_op_ex),
+        .instr_refill_permit_i          (instr_refill_permit),
         .instr_if_o                     (instr_if),
-        .instr_hit_if_o                 (instr_hit_if),
+        .instr_lookup_hit_o             (instr_lookup_hit),
 
         // Data memory
         .alu_result_mem_i                (alu_result_mem_o),

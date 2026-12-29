@@ -32,10 +32,9 @@ module icache #(
 
     // Fetch interface
     input  logic [31:0]            pc_if_i,
-    input  logic                   branch_cache_miss_i,
-    input  logic [1:0]             branch_op_ex_i,
+    input  logic                   refill_permit_i,
     output logic [31:0]            instr_if_o,
-    output logic                   instr_hit_if_o,
+    output logic                   lookup_hit_o,
 
     // Request interface
     output logic                   req_valid_o,
@@ -128,15 +127,13 @@ module icache #(
         // Control inputs
         .pc_if_i                        (pc_if_i),
         .miss_array_i                   (miss_array),
-        .branch_cache_miss_i            (branch_cache_miss_i),
-        .branch_op_ex_i                 (branch_op_ex_i),
+        .refill_permit_i                (refill_permit_i),
 
         // Control outputs
         .lookup_set_o                   (lookup_set),
         .lookup_array_o                 (lookup_array),
         .replacement_array_o            (replacement_array),
-        .instr_hit_if_o                  (instr_hit_if_o),
-        .ic_repl_permit_o               (),
+        .lookup_hit_o                   (lookup_hit_o),
 
         // Request interface
         .req_valid_o                    (req_valid_o),

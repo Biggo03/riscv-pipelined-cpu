@@ -19,7 +19,7 @@ module pipelined_riscv_core ( // Clock & reset_i
 
     // Instruction fetch inputs
     input  logic [31:0] instr_if_i,
-    input  logic        instr_hit_if_i,
+    input  logic        instr_lookup_hit_i,
 
     // Memory data inputs
     input  logic [31:0] read_data_mem_i,
@@ -33,8 +33,7 @@ module pipelined_riscv_core ( // Clock & reset_i
 
     // Control outputs
     output logic [2:0]  width_src_mem_o,
-    output logic [1:0]  branch_op_ex_o,
-    output logic        branch_cache_miss_o,
+    output logic        instr_refill_permit_o,
     output logic        mem_write_mem_o,
 
     // Test status
@@ -88,6 +87,7 @@ module pipelined_riscv_core ( // Clock & reset_i
     logic       stall_wb;
     logic       flush_de;
     logic       flush_ex;
+    logic       branch_cache_miss;
 
     // ----- Branch processing unit inputs -----
     logic        neg_flag;
@@ -100,6 +100,7 @@ module pipelined_riscv_core ( // Clock & reset_i
     logic        target_match_ex;
     logic        pc_src_pred_ex;
     logic [1:0]  local_src_ex;
+    logic [1:0]  branch_op_ex;
 
     // ----- Branch processing unit outputs -----
     logic [31:0] pred_pc_target_if;
@@ -137,7 +138,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .reset_i                         (reset_i),
 
         // Fetch stage inputs
-        .instr_hit_if_i                 (instr_hit_if_i),
+        .instr_lookup_hit_i             (instr_lookup_hit_i),
 
         // Decode stage inputs
         .rs1_de_i                        (rs1_de),
@@ -164,7 +165,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .csr_we_wb_i                     (csr_we_wb),
 
         // Branch recovery outputs
-        .branch_cache_miss_o             (branch_cache_miss_o),
+        .branch_cache_miss_o             (branch_cache_miss),
 
         // stall outputs
         .stall_if_o                      (stall_if),
@@ -199,7 +200,7 @@ module pipelined_riscv_core ( // Clock & reset_i
 
         // Instruction decode inputs
         .funct3_ex_i                     (funct3_ex),
-        .branch_op_ex_i                  (branch_op_ex_o),
+        .branch_op_ex_i                  (branch_op_ex),
         .instr_if_i                      (instr_if_i),
 
         // pc inputs
@@ -225,6 +226,11 @@ module pipelined_riscv_core ( // Clock & reset_i
         // Clock & reset_i
         .clk_i                           (clk_i),
         .reset_i                         (reset_i),
+
+        // Fetch control
+        .branch_cache_miss_i            (branch_cache_miss),
+        .instr_lookup_hit_i             (instr_lookup_hit_i),
+        .instr_refill_permit_o          (instr_refill_permit_o),
 
         // Instruction fetch inputs
         .instr_if_i                      (instr_if_i),
@@ -272,7 +278,7 @@ module pipelined_riscv_core ( // Clock & reset_i
         .funct3_de_o                     (funct3_de),
         .funct3_ex_o                     (funct3_ex),
         .funct7_de_o                     (funct7_de),
-        .branch_op_ex_o                  (branch_op_ex_o),
+        .branch_op_ex_o                  (branch_op_ex),
         .neg_flag_o                      (neg_flag),
         .zero_flag_o                     (zero_flag),
         .carry_flag_o                    (carry_flag),

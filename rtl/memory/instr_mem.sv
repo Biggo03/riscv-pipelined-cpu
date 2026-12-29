@@ -28,8 +28,8 @@ module instr_mem (
     output logic [31:0] rd_o,
 
     // Status outputs
-    output logic        instr_hit_if_o,
-    output logic        ic_repl_permit_o
+    output logic        lookup_hit_o,
+    output logic        refill_permit_o
 );
 
     // 16 KiB instruction memory: 4096 32-bit words.
@@ -43,7 +43,7 @@ module instr_mem (
     //[31:2] as to maintain word alignment
     assign rd_o = RAM[addr[31:2]];
 
-    assign instr_hit_if_o = 1'b1;
-    assign ic_repl_permit_o = 1'b1;
+    assign lookup_hit_o = 1'b1;
+    assign refill_permit_o = 1'b1;
 
 endmodule

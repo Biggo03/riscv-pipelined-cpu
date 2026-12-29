@@ -25,10 +25,9 @@ module mem_top #(
 
     // Instruction fetch
     input  logic [31:0] pc_if_i,
-    input  logic        branch_cache_miss_i,
-    input  logic [1:0]  branch_op_ex_i,
+    input  logic        instr_refill_permit_i,
     output logic [31:0] instr_if_o,
-    output logic        instr_hit_if_o,
+    output logic        instr_lookup_hit_o,
 
     // Data memory
     input  logic [31:0] alu_result_mem_i,
@@ -87,10 +86,9 @@ module mem_top #(
 
         // Fetch interface
         .pc_if_i                        (pc_if_i),
-        .branch_cache_miss_i             (branch_cache_miss_i),
-        .branch_op_ex_i                  (branch_op_ex_i),
+        .refill_permit_i                (instr_refill_permit_i),
         .instr_if_o                     (instr_if_o),
-        .instr_hit_if_o                 (instr_hit_if_o),
+        .lookup_hit_o                   (instr_lookup_hit_o),
 
         // Request interface
         .req_valid_o                    (req_valid),
@@ -169,8 +167,8 @@ module mem_top #(
     instr_mem u_instr_mem (
         .addr                           (pc_if_i),
         .rd_o                           (instr_if_o),
-        .instr_hit_if_o                  (instr_hit_if_o),
-        .ic_repl_permit_o               ()
+        .lookup_hit_o                   (instr_lookup_hit_o),
+        .refill_permit_o                ()
     );
 `endif
 

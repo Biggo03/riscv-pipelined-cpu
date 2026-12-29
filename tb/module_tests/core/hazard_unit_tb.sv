@@ -32,7 +32,7 @@ module hazard_unit_tb();
     always #5 clk = ~clk;
 
     // Fetch stage inputs
-    logic       instr_hit_f;
+    logic       instr_lookup_hit;
 
     // Decode stage inputs
     logic [4:0] rs1_d;
@@ -90,7 +90,7 @@ module hazard_unit_tb();
         .branch_cache_miss_o            (branch_cache_miss),
 
         // Fetch stage inputs
-        .instr_hit_if_i                 (instr_hit_f),
+        .instr_lookup_hit_i             (instr_lookup_hit),
 
         // Decode stage inputs
         .rs1_de_i                       (rs1_d),
@@ -159,7 +159,7 @@ module hazard_unit_tb();
         //Initial values
         reset = 1;
         error_cnt = 0;
-        instr_hit_f = 1;
+        instr_lookup_hit = 1;
         rs1_d = 0;
         rs2_d = 0;
         rs1_e = 0;
@@ -234,7 +234,7 @@ module hazard_unit_tb();
         expect_load_hazard("rs2 Hazard Case");
         drive_no_hazard();
 
-        instr_hit_f = 0;
+        instr_lookup_hit = 0;
         #1;
         expect_cache_miss();
         pc_src = `PC_SRC_PRED_F;
@@ -256,7 +256,7 @@ module hazard_unit_tb();
         // The redirected target misses: fetch must hold its first instruction.
         @(negedge clk);
         pc_src = `PC_SRC_SEQ_F;
-        instr_hit_f = 0;
+        instr_lookup_hit = 0;
         #1;
         assert(!branch_cache_miss && stall_f && stall_e && stall_m && !flush_e)
             else $fatal(1, "Cold target must stall fetch after a cache-hit redirect");
@@ -269,7 +269,7 @@ module hazard_unit_tb();
 
         // Keep the same mispredicted JALR in EX throughout a long miss.
         @(negedge clk);
-        instr_hit_f = 0;
+        instr_lookup_hit = 0;
         pc_src = `PC_SRC_TARGET_E;
         #1;
         assert(stall_f && stall_e && stall_m && !flush_e)
@@ -286,7 +286,7 @@ module hazard_unit_tb();
 
         // Replacement completes: MEM can accept JALR and EX may be flushed.
         @(negedge clk);
-        instr_hit_f = 1;
+        instr_lookup_hit = 1;
         #1;
         assert(!stall_m && flush_e && !branch_cache_miss)
             else $fatal(1, "JALR must advance before EX is cleared");
@@ -296,7 +296,7 @@ module hazard_unit_tb();
 
         // A later branch must be able to generate a fresh pulse.
         @(negedge clk);
-        instr_hit_f = 0;
+        instr_lookup_hit = 0;
         pc_src = `PC_SRC_SEQ_E;
         tick();
         assert(branch_cache_miss) else $fatal(1, "Recovery did not rearm for a new branch");
@@ -326,7 +326,7 @@ module hazard_unit_tb();
         rs1_d = 0;
         rs2_d = 0;
         rd_e = 1;
-        instr_hit_f = 1;
+        instr_lookup_hit = 1;
         pc_src = 0;
         #1;
     endtask

@@ -1,6 +1,5 @@
 `timescale 1ns / 1ps
 `include "misc_tasks.sv"
-`include "control_macros.sv"
 `include "tb_macros.sv"
 
 //==============================================================//
@@ -32,10 +31,10 @@ module icache_dir_tb;
 
     logic clk = 0;
     logic reset = 1;
-    logic branch_cache_miss = 0;
+    logic refill_permit = 1;
     logic [31:0] pc_if = 0;
     logic [31:0] instr_if;
-    logic instr_hit_if;
+    logic lookup_hit;
 
     logic req_valid;
     logic req_ready = 0;
@@ -56,10 +55,9 @@ module icache_dir_tb;
         .clk_i                  (clk),
         .reset_i                (reset),
         .pc_if_i                (pc_if),
-        .branch_cache_miss_i    (branch_cache_miss),
-        .branch_op_ex_i         (`NON_BRANCH),
+        .refill_permit_i        (refill_permit),
         .instr_if_o             (instr_if),
-        .instr_hit_if_o         (instr_hit_if),
+        .lookup_hit_o           (lookup_hit),
         .req_valid_o            (req_valid),
         .req_ready_i            (req_ready),
         .req_addr_o             (req_addr),
@@ -89,7 +87,7 @@ module icache_dir_tb;
         // Miss at a nonzero offset to check request alignment.
         pc_if = line_base + 4;
         #1;
-        `CHECK(instr_hit_if === 1'b0, "Expected a cold miss for PC %h", pc_if)
+        `CHECK(lookup_hit === 1'b0, "Expected a cold miss for PC %h", pc_if)
 
         wait (req_valid === 1'b1);
         repeat (2) begin
@@ -113,7 +111,7 @@ module icache_dir_tb;
             if (beat == 2) begin
                 if (redirect) begin
                     pc_if = line_base + B;
-                    branch_cache_miss = 1;
+                    refill_permit = 0;
                 end
                 // Insert a gap before the next beat.
                 @(negedge clk);
@@ -126,7 +124,7 @@ module icache_dir_tb;
             do begin
                 @(posedge clk);
             end while (resp_ready !== 1'b1);
-            `CHECK(instr_hit_if === 1'b0 && req_valid === 1'b0,
+            `CHECK(lookup_hit === 1'b0 && req_valid === 1'b0,
                    "Lookup or a second request appeared before refill completion")
             @(negedge clk);
             resp_valid = 0;
@@ -134,10 +132,10 @@ module icache_dir_tb;
         end
 
         if (redirect) begin
-            `CHECK(instr_hit_if === 1'b0, "Refill leaked into the redirected set")
+            `CHECK(lookup_hit === 1'b0, "Refill leaked into the redirected set")
             pc_if = line_base;
             #1;
-            branch_cache_miss = 0;
+            refill_permit = 1;
         end
     endtask
 
@@ -145,7 +143,7 @@ module icache_dir_tb;
         for (int word_index = 0; word_index < WORDS_PER_LINE; word_index++) begin
             pc_if = line_base + 4 * word_index;
             #1;
-            `CHECK(instr_hit_if === 1'b1 && instr_if === memory_word(pc_if) &&
+            `CHECK(lookup_hit === 1'b1 && instr_if === memory_word(pc_if) &&
                    req_valid === 1'b0,
                    "Readback failed at PC %h (instruction data %h)", pc_if, instr_if)
             @(negedge clk);

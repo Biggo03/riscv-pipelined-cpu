@@ -18,6 +18,11 @@ module data_path (
     input  logic        clk_i,
     input  logic        reset_i,
 
+    // Fetch control
+    input  logic        branch_cache_miss_i,
+    input  logic        instr_lookup_hit_i,
+    output logic        instr_refill_permit_o,
+
     // data inputs
     input  logic [31:0] instr_if_i,
     input  logic [31:0] read_data_mem_i,
@@ -168,7 +173,11 @@ module data_path (
         .pc_src_i                       (pc_src_i),
 
         // Control inputs
-        .stall_if_i                      (stall_if_i),
+        .stall_if_i                     (stall_if_i),
+        .branch_op_ex_i                 (branch_op_ex_o),
+        .branch_cache_miss_i            (branch_cache_miss_i),
+        .instr_lookup_hit_i             (instr_lookup_hit_i),
+        .instr_refill_permit_o          (instr_refill_permit_o),
 
         // pc outputs
         .pc_if_o                         (pc_if_o),

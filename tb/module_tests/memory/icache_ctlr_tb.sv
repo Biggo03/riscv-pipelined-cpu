@@ -37,7 +37,7 @@ module icache_ctlr_tb;
     logic [S-1:0] lookup_array, replacement_array;
     logic branch_cache_miss = 0;
     logic [1:0] branch_op_ex = `NON_BRANCH;
-    logic instr_hit_if, ic_repl_permit;
+    logic lookup_hit, refill_permit;
     logic req_valid, req_ready = 0;
     logic [31:0] req_addr;
     logic [3:0] req_len;
@@ -46,6 +46,15 @@ module icache_ctlr_tb;
     logic [TAG_WIDTH-1:0] refill_tag;
     logic [2:0] refill_beat;
     int error_cnt = 0;
+
+    fetch_unit u_fetch_unit (
+        .clk_i                 (clk),
+        .reset_i               (reset),
+        .branch_cache_miss_i   (branch_cache_miss),
+        .branch_op_ex_i        (branch_op_ex),
+        .instr_lookup_hit_i    (lookup_hit),
+        .instr_refill_permit_o (refill_permit)
+    );
 
     icache_ctlr #(
         .S                     (S),
@@ -56,12 +65,10 @@ module icache_ctlr_tb;
         .lookup_set_o          (lookup_set),
         .pc_if_i               (pc_if),
         .miss_array_i          (miss_array),
-        .branch_cache_miss_i   (branch_cache_miss),
-        .branch_op_ex_i        (branch_op_ex),
         .lookup_array_o        (lookup_array),
         .replacement_array_o   (replacement_array),
-        .instr_hit_if_o        (instr_hit_if),
-        .ic_repl_permit_o      (ic_repl_permit),
+        .lookup_hit_o          (lookup_hit),
+        .refill_permit_i       (refill_permit),
         .req_valid_o           (req_valid),
         .req_ready_i           (req_ready),
         .req_addr_o            (req_addr),
@@ -95,7 +102,7 @@ module icache_ctlr_tb;
             pc_if = i << 6;
             #1;
             `CHECK(lookup_set === SET_WIDTH'(i) && lookup_array === (S'(1) << i) &&
-                   instr_hit_if === ~miss_array[i] && !ic_repl_permit && !req_valid,
+                   lookup_hit === ~miss_array[i] && !refill_permit && !req_valid,
                    "Incorrect lookup or reset behavior for set %0d", i)
         end
 
@@ -104,29 +111,29 @@ module icache_ctlr_tb;
         pc_if = MISS_PC;
         miss_array = 0;
         #1;
-        `CHECK(instr_hit_if && ic_repl_permit && !req_valid, "Non-branch hit should remain in lookup")
+        `CHECK(lookup_hit && refill_permit && !req_valid, "Non-branch hit should remain in lookup")
 
         branch_op_ex = `BRANCH;
         @(negedge clk);
-        `CHECK(instr_hit_if && !ic_repl_permit && !req_valid, "Branch hit should remain in lookup")
+        `CHECK(lookup_hit && !refill_permit && !req_valid, "Branch hit should remain in lookup")
 
         // The branch delay and recovery pulse both defer the initial request.
         miss_array[REFILL_SET] = 1;
         #1;
-        `CHECK(!ic_repl_permit && !req_valid, "Branch miss must initially delay replacement")
+        `CHECK(!refill_permit && !req_valid, "Branch miss must initially delay replacement")
         @(negedge clk);
-        `CHECK(ic_repl_permit && !req_valid, "Branch delay did not finish")
+        `CHECK(refill_permit && !req_valid, "Branch delay did not finish")
         branch_cache_miss = 1;
         #1;
-        `CHECK(!ic_repl_permit, "Recovery must block replacement")
+        `CHECK(!refill_permit, "Recovery must block replacement")
         @(negedge clk);
         `CHECK(!req_valid, "Request started during recovery")
 
         branch_cache_miss = 0;
         #1;
-        `CHECK(!ic_repl_permit, "Recovery must rearm the delay")
+        `CHECK(!refill_permit, "Recovery must rearm the delay")
         @(negedge clk);
-        `CHECK(ic_repl_permit && !req_valid, "Request must wait for the rearmed delay")
+        `CHECK(refill_permit && !req_valid, "Request must wait for the rearmed delay")
         @(negedge clk);
 
         // Hold the request across backpressure, even if the fetch PC changes.
@@ -145,7 +152,7 @@ module icache_ctlr_tb;
         req_ready = 0;
         branch_cache_miss = 1;
         #1;
-        `CHECK(!req_valid && resp_ready && !ic_repl_permit,
+        `CHECK(!req_valid && resp_ready && !refill_permit,
                "Redirect interrupted the accepted request")
 
         for (int beat = 0; beat < 8; beat++) begin
@@ -166,7 +173,7 @@ module icache_ctlr_tb;
         end
 
         `CHECK(!resp_ready && replacement_array === '0 &&
-               lookup_array === (S'(1) << lookup_set) && instr_hit_if,
+               lookup_array === (S'(1) << lookup_set) && lookup_hit,
                "Final beat did not restore lookup at the redirected PC")
         if (error_cnt == 0) $display("TEST PASSED");
         else                $display("TEST FAILED (%0d errors)", error_cnt);

@@ -22,6 +22,12 @@ module fetch_stage (
     // Control inputs
     input  logic [1:0]  pc_src_i,
     input  logic        stall_if_i,
+    input  logic [1:0]  branch_op_ex_i,
+    input  logic        branch_cache_miss_i,
+    input  logic        instr_lookup_hit_i,
+
+    // Control outputs
+    output logic        instr_refill_permit_o,
 
     // pc inputs
     input  logic [31:0] pc_target_ex_i,
@@ -46,6 +52,20 @@ module fetch_stage (
             default:          pc_next_if = '0;
         endcase
     end
+
+    fetch_unit u_fetch_unit (
+        // Clock & reset_i
+        .clk_i                          (clk_i),
+        .reset_i                        (reset_i),
+
+        // Control inputs
+        .branch_cache_miss_i            (branch_cache_miss_i),
+        .branch_op_ex_i                 (branch_op_ex_i),
+        .instr_lookup_hit_i             (instr_lookup_hit_i),
+
+        // Control outputs
+        .instr_refill_permit_o          (instr_refill_permit_o)
+    );
 
     flop u_pc_reg (
         // Clock & reset_i
